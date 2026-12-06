@@ -1,8 +1,8 @@
 import {Router} from "express";
+import profilesRoutes from "../profiles/profiles.routes";
 
 const router = Router();
 
-//api register routes here
-//example: router.use("/users", userRoutes);
+router.use("/profiles", profilesRoutes);
 
 export default router;
