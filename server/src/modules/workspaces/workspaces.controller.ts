@@ -59,4 +59,45 @@ export const workspacesController = {
       message: "Workspace deleted successfully",
     });
   },
+
+  // Members
+
+  async listMembers(req: Request, res: Response) {
+    const data = await workspacesService.listMembers(
+      req.user!.accessToken,
+      req.params.workspaceId as string
+    );
+
+    res.status(200).json({
+      success: true,
+      data,
+    });
+  },
+
+  async updateMemberRole(req: Request, res: Response) {
+    const data = await workspacesService.updateMemberRole(
+      req.user!.accessToken,
+      req.params.workspaceId as string,
+      req.params.userId as string,
+      req.body
+    );
+
+    res.status(200).json({
+      success: true,
+      data,
+    });
+  },
+
+  async removeMember(req: Request, res: Response) {
+    await workspacesService.removeMember(
+      req.user!.accessToken,
+      req.params.workspaceId as string,
+      req.params.userId as string
+    );
+
+    res.status(200).json({
+      success: true,
+      message: "Member removed successfully",
+    });
+  },
 };

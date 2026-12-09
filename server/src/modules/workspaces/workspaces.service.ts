@@ -4,7 +4,9 @@ import type {
   CreateWorkspaceInput,
   UpdateWorkspaceInput,
   WorkspaceListItem,
+  WorkspaceMemberItem,
   WorkspaceRole,
+  UpdateMemberRoleInput,
 } from "./workspaces.schema";
 
 export const workspacesService = {
@@ -162,4 +164,122 @@ export const workspacesService = {
       );
     }
   },
+
+  //workapace-members
+
+  async listMembers(
+    accessToken: string,
+    workspaceId: string
+  ): Promise<WorkspaceMemberItem[]> {
+    const supabase = createUserSupabaseClient(accessToken);
+
+    const { data, error } = await supabase
+      .from("workspace_members")
+      .select(
+        `
+        user_id,
+        role,
+        joined_at,
+        profiles (
+          id,
+          full_name,
+          email,
+          avatar_url
+        )
+      `
+      )
+      .eq("workspace_id", workspaceId)
+      .order("joined_at", { ascending: true });
+
+    if (error) {
+      throw new ApiError(500, error.message);
+    }
+
+    return (data ?? []).map((row) => {
+      const profile = Array.isArray(row.profiles)
+        ? row.profiles[0] ?? null
+        : row.profiles ?? null;
+
+      return {
+        user_id: row.user_id,
+        role: row.role as WorkspaceRole,
+        joined_at: row.joined_at,
+        profile,
+      };
+    });
+  },
+
+  async updateMemberRole(
+    accessToken: string,
+    workspaceId: string,
+    targetUserId: string,
+    input: UpdateMemberRoleInput
+  ) {
+    const supabase = createUserSupabaseClient(accessToken);
+
+    const { data, error } = await supabase
+      .from("workspace_members")
+      .update({ role: input.role })
+      .eq("workspace_id", workspaceId)
+      .eq("user_id", targetUserId)
+      .neq("role", "owner") // prevents demoting the workspace owner
+      .select("workspace_id, user_id, role, joined_at")
+      .single();
+
+    if (error) {
+      if (error.code === "PGRST116") {
+        throw new ApiError(
+          403,
+          "Unable to update member role or insufficient permissions"
+        );
+      }
+      throw new ApiError(500, error.message);
+    }
+
+    if (!data) {
+      throw new ApiError(
+        403,
+        "Unable to update member role or insufficient permissions"
+      );
+    }
+
+    return data;
+  },
+
+  async removeMember(
+    accessToken: string,
+    workspaceId: string,
+    targetUserId: string
+  ) {
+    const supabase = createUserSupabaseClient(accessToken);
+
+    const { data, error } = await supabase
+      .from("workspace_members")
+      .delete()
+      .eq("workspace_id", workspaceId)
+      .eq("user_id", targetUserId)
+      .neq("role", "owner") // prevents removing the workspace owner
+      .select("user_id")
+      .single();
+
+    if (error) {
+      if (error.code === "PGRST116") {
+        throw new ApiError(
+          403,
+          "Unable to remove member or insufficient permissions"
+        );
+      }
+      throw new ApiError(500, error.message);
+    }
+
+    if (!data) {
+      throw new ApiError(
+        403,
+        "Unable to remove member or insufficient permissions"
+      );
+    }
+  },
 };
+
+
+
