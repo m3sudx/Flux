@@ -9,7 +9,6 @@ const envSchema = z.object({
     .enum(["development", "production", "test"])
     .default("development"),
   CLIENT_URL: z.string().url().default("http://localhost:3000"),
-
   SUPABASE_URL: z.string().url(),
   SUPABASE_ANON_KEY: z.string().min(1),
   GOOGLE_GENERATIVE_AI_API_KEY: z.string().min(1),
