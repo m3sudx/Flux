@@ -100,4 +100,54 @@ export const workspacesController = {
       message: "Member removed successfully",
     });
   },
+  //invitation to join workspace
+  async createInvitation(req: Request, res: Response) {
+    const data = await workspacesService.createInvitation(
+      req.user!.accessToken,
+      req.params.workspaceId as string,
+      req.user!.id,
+      req.body
+    );
+
+    res.status(201).json({
+      success: true,
+      data,
+    });
+  },
+  async listInvitations(req: Request, res: Response) {
+    const data = await workspacesService.listInvitations(
+      req.user!.accessToken,
+      req.params.workspaceId as string,
+      req.user!.id
+    );
+
+    res.status(200).json({
+      success: true,
+      data,
+    });
+  },
+  async revokeInvitation(req: Request, res: Response) {
+    await workspacesService.revokeInvitation(
+      req.user!.accessToken,
+      req.params.workspaceId as string,
+      req.params.invitationId as string
+    );
+
+    res.status(200).json({
+      success: true,
+      message: "Invitation revoked successfully",
+    });
+  },
+
+  async acceptInvitation(req: Request, res: Response) {
+    const data = await workspacesService.acceptInvitation(
+      req.user!.accessToken,
+      req.params.token as string
+    );
+
+    res.status(200).json({
+      success: true,
+      data,
+    });
+  },
 };
