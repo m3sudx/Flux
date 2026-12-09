@@ -11,6 +11,18 @@ export interface WorkspaceListItem {
   created_at: string;
 }
 
+export interface WorkspaceMemberItem {
+  user_id: string;
+  role: WorkspaceRole;
+  joined_at: string;
+  profile: {
+    id: string;
+    full_name: string | null;
+    email: string | null;
+    avatar_url: string | null;
+  } | null;
+}
+
 const slugSchema = z
   .string()
   .trim()
@@ -50,6 +62,27 @@ export const updateWorkspaceSchema = z.object({
       message: "At least one field must be provided",
     }),
 });
+
+export const workspaceMemberParamSchema = z.object({
+  params: z.object({
+    workspaceId: z.uuid("Invalid workspace ID"),
+    userId: z.uuid("Invalid user ID"),
+  }),
+});
+
+export const updateMemberRoleSchema = z.object({
+  params: z.object({
+    workspaceId: z.uuid("Invalid workspace ID"),
+    userId: z.uuid("Invalid user ID"),
+  }),
+  body: z.object({
+    role: z.enum(["admin", "member", "viewer"], {
+      message: "Role must be admin, member, or viewer",
+    }),
+  }),
+});
+
+export type UpdateMemberRoleInput = z.infer<typeof updateMemberRoleSchema>["body"];
 
 export type CreateWorkspaceInput = z.infer<typeof createWorkspaceSchema>["body"];
 export type UpdateWorkspaceInput = z.infer<typeof updateWorkspaceSchema>["body"];
