@@ -23,6 +23,22 @@ export interface WorkspaceMemberItem {
   } | null;
 }
 
+export interface WorkspaceInvitationItem {
+  id: string;
+  workspace_id: string;
+  email: string;
+  role: Exclude<WorkspaceRole, "owner">;
+  token: string;
+  status: "pending" | "accepted" | "revoked";
+  expires_at: string;
+  created_at: string;
+  invited_by: {
+    id: string;
+    full_name: string | null;
+    avatar_url: string | null;
+  } | null;
+}
+
 const slugSchema = z
   .string()
   .trim()
@@ -82,7 +98,43 @@ export const updateMemberRoleSchema = z.object({
   }),
 });
 
-export type UpdateMemberRoleInput = z.infer<typeof updateMemberRoleSchema>["body"];
+//invitation to join workspace
+export const createInvitationSchema = z.object({
+  params: z.object({
+    workspaceId: z.uuid("Invalid workspace ID"),
+  }),
+  body: z.object({
+    email: z.email("Invalid email address").trim().toLowerCase(),
+    role: z.enum(["admin", "member", "viewer"], {
+      message: "Role must be admin, member, or viewer",
+    }),
+  }),
+});
 
+export const workspaceInvitationParamSchema = z.object({
+  params: z.object({
+    workspaceId: z.uuid("Invalid workspace ID"),
+    invitationId: z.uuid("Invalid invitation ID"),
+  }),
+});
+
+export const acceptInvitationSchema = z.object({
+  params: z.object({
+    token: z
+      .string()
+      .trim()
+      .regex(/^[a-f0-9]{64}$/i, "Invalid invitation token"),
+  }),
+});
+
+export interface AcceptInvitationResult {
+  workspace_id: string;
+  workspace_name: string;
+  workspace_slug: string;
+  role: Exclude<WorkspaceRole, "owner">;
+}
+
+export type CreateInvitationInput = z.infer<typeof createInvitationSchema>["body"];
+export type UpdateMemberRoleInput = z.infer<typeof updateMemberRoleSchema>["body"];
 export type CreateWorkspaceInput = z.infer<typeof createWorkspaceSchema>["body"];
 export type UpdateWorkspaceInput = z.infer<typeof updateWorkspaceSchema>["body"];

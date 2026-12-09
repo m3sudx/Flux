@@ -8,6 +8,9 @@ import {
   updateWorkspaceSchema,
   workspaceIdParamSchema,
   workspaceMemberParamSchema,
+  createInvitationSchema,
+  workspaceInvitationParamSchema,
+  acceptInvitationSchema,
 } from "./workspaces.schema";
 
 export const workspacesRouter = Router();
@@ -18,36 +21,63 @@ workspacesRouter.get("/", workspacesController.list);
 workspacesRouter.post(
   "/",
   validate(createWorkspaceSchema),
-  workspacesController.create
+  workspacesController.create,
 );
 workspacesRouter.get(
   "/:workspaceId",
   validate(workspaceIdParamSchema),
-  workspacesController.getById
+  workspacesController.getById,
 );
 workspacesRouter.patch(
   "/:workspaceId",
   validate(updateWorkspaceSchema),
-  workspacesController.update
+  workspacesController.update,
 );
 workspacesRouter.delete(
   "/:workspaceId",
   validate(workspaceIdParamSchema),
-  workspacesController.remove
+  workspacesController.remove,
 );
 // Member routes
 workspacesRouter.get(
   "/:workspaceId/members",
   validate(workspaceIdParamSchema),
-  workspacesController.listMembers
+  workspacesController.listMembers,
 );
 workspacesRouter.patch(
   "/:workspaceId/members/:userId",
   validate(updateMemberRoleSchema),
-  workspacesController.updateMemberRole
+  workspacesController.updateMemberRole,
 );
 workspacesRouter.delete(
   "/:workspaceId/members/:userId",
   validate(workspaceMemberParamSchema),
-  workspacesController.removeMember
+  workspacesController.removeMember,
+);
+//invitation routes
+
+workspacesRouter.post(
+  "/:workspaceId/invitations",
+  validate(createInvitationSchema),
+  workspacesController.createInvitation,
+);
+workspacesRouter.get(
+  "/:workspaceId/invitations",
+  validate(workspaceIdParamSchema),
+  workspacesController.listInvitations,
+);
+
+workspacesRouter.delete(
+  "/:workspaceId/invitations/:invitationId",
+  validate(workspaceInvitationParamSchema),
+  workspacesController.revokeInvitation
+);
+
+  
+export const invitationsRouter = Router();
+
+invitationsRouter.post(
+  "/:token/accept",requireAuth,
+  validate(acceptInvitationSchema),
+  workspacesController.acceptInvitation
 );
