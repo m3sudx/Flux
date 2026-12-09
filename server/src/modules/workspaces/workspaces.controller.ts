@@ -10,4 +10,53 @@ export const workspacesController = {
       data,
     });
   },
+
+  async create(req: Request, res: Response) {
+    const data = await workspacesService.createWorkspace(
+      req.user!.accessToken,
+      req.body
+    );
+
+    res.status(201).json({
+      success: true,
+      data,
+    });
+  },
+
+  async getById(req: Request, res: Response) {
+    const data = await workspacesService.getWorkspaceById(
+      req.user!.accessToken,
+      req.params.workspaceId as string
+    );
+
+    res.status(200).json({
+      success: true,
+      data,
+    });
+  },
+
+  async update(req: Request, res: Response) {
+    const data = await workspacesService.updateWorkspace(
+      req.user!.accessToken,
+      req.params.workspaceId as string,
+      req.body
+    );
+
+    res.status(200).json({
+      success: true,
+      data,
+    });
+  },
+
+  async remove(req: Request, res: Response) {
+    await workspacesService.deleteWorkspace(
+      req.user!.accessToken,
+      req.params.workspaceId as string
+    );
+
+    res.status(200).json({
+      success: true,
+      message: "Workspace deleted successfully",
+    });
+  },
 };

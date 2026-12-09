@@ -1,10 +1,35 @@
 import { Router } from "express";
 import { requireAuth } from "../../middlewares/auth.middleware";
+import { validate } from "../../middlewares/validate.middleware";
 import { workspacesController } from "./workspaces.controller";
+import {
+  createWorkspaceSchema,
+  updateWorkspaceSchema,
+  workspaceIdParamSchema,
+} from "./workspaces.schema";
 
- const route = Router();
+export const workspacesRouter = Router();
 
-route.use(requireAuth);
+workspacesRouter.use(requireAuth);
 
-route.get("/", workspacesController.list);
- export default route;
+workspacesRouter.get("/", workspacesController.list);
+workspacesRouter.post(
+  "/",
+  validate(createWorkspaceSchema),
+  workspacesController.create
+);
+workspacesRouter.get(
+  "/:workspaceId",
+  validate(workspaceIdParamSchema),
+  workspacesController.getById
+);
+workspacesRouter.patch(
+  "/:workspaceId",
+  validate(updateWorkspaceSchema),
+  workspacesController.update
+);
+workspacesRouter.delete(
+  "/:workspaceId",
+  validate(workspaceIdParamSchema),
+  workspacesController.remove
+);

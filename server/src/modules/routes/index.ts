@@ -1,10 +1,10 @@
 import {Router} from "express";
 import profilesRoutes from "../profiles/profiles.routes";
-import  workspacesRoutes  from "../workspaces/workspaces.routes";
+import  {workspacesRouter}  from "../workspaces/workspaces.routes";
 
 const router = Router();
 
 router.use("/profiles", profilesRoutes);
-router.use("/workspaces", workspacesRoutes);
+router.use("/workspaces", workspacesRouter);
 
 export default router;
