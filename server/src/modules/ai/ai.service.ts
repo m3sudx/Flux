@@ -1,16 +1,24 @@
 import { Type } from "@google/genai";
-import { gemini} from "../../config/gemini";
+import { gemini } from "../../config/gemini";
 import { createUserSupabaseClient } from "../../config/supabase";
 import { env } from "../../config/env";
 import { ApiError } from "../../utils/ApiError";
-import { BreakdownTaskResult, DraftTaskInput, DraftTaskResult,BreakdownTaskInput,SummarizeResult,SummarizeInput  } from "./ai.schema";
+import {
+  BreakdownTaskResult,
+  DraftTaskInput,
+  DraftTaskResult,
+  BreakdownTaskInput,
+  SummarizeResult,
+  SummarizeInput,
+  ListGenerationsQuery,
+} from "./ai.schema";
 
 export const aiService = {
   async assertCanGenerateInProject(
     accessToken: string,
     workspaceId: string,
     projectId: string,
-    userId: string
+    userId: string,
   ) {
     const supabase = createUserSupabaseClient(accessToken);
 
@@ -25,7 +33,10 @@ export const aiService = {
       throw new ApiError(500, memberError.message);
     }
 
-    if (!membership || !["owner", "admin", "member"].includes(membership.role)) {
+    if (
+      !membership ||
+      !["owner", "admin", "member"].includes(membership.role)
+    ) {
       throw new ApiError(403, "Insufficient permissions to use AI assistant");
     }
 
@@ -51,13 +62,13 @@ export const aiService = {
     accessToken: string,
     workspaceId: string,
     userId: string,
-    input: DraftTaskInput
+    input: DraftTaskInput,
   ) {
     const supabase = await this.assertCanGenerateInProject(
       accessToken,
       workspaceId,
       input.project_id,
-      userId
+      userId,
     );
 
     const userPrompt = input.projectContext
@@ -69,7 +80,7 @@ export const aiService = {
 
     try {
       const response = await gemini.models.generateContent({
-        model:env.GEMINI_MODEL,
+        model: env.GEMINI_MODEL,
         contents: userPrompt,
         config: {
           systemInstruction:
@@ -98,7 +109,12 @@ export const aiService = {
                 description: "Ordered list of actionable subtasks",
               },
             },
-            required: ["title", "description", "priority", "suggested_subtasks"],
+            required: [
+              "title",
+              "description",
+              "priority",
+              "suggested_subtasks",
+            ],
           },
         },
       });
@@ -135,12 +151,17 @@ export const aiService = {
         response: draft,
         tokens_used: tokensUsed,
       })
-      .select("id, workspace_id, project_id, action_type, tokens_used, created_at")
+      .select(
+        "id, workspace_id, project_id, action_type, tokens_used, created_at",
+      )
       .single();
 
     if (insertError) {
       if (insertError.code === "42501") {
-        throw new ApiError(403, "Insufficient permissions to save AI generation");
+        throw new ApiError(
+          403,
+          "Insufficient permissions to save AI generation",
+        );
       }
       throw new ApiError(500, insertError.message);
     }
@@ -157,13 +178,13 @@ export const aiService = {
     accessToken: string,
     workspaceId: string,
     userId: string,
-    input: BreakdownTaskInput
+    input: BreakdownTaskInput,
   ) {
     const supabase = await this.assertCanGenerateInProject(
       accessToken,
       workspaceId,
       input.project_id,
-      userId
+      userId,
     );
 
     let taskTitle = input.title;
@@ -265,12 +286,17 @@ export const aiService = {
         response: breakdown,
         tokens_used: tokensUsed,
       })
-      .select("id, workspace_id, project_id, action_type, tokens_used, created_at")
+      .select(
+        "id, workspace_id, project_id, action_type, tokens_used, created_at",
+      )
       .single();
 
     if (insertError) {
       if (insertError.code === "42501") {
-        throw new ApiError(403, "Insufficient permissions to save AI generation");
+        throw new ApiError(
+          403,
+          "Insufficient permissions to save AI generation",
+        );
       }
       throw new ApiError(500, insertError.message);
     }
@@ -287,13 +313,13 @@ export const aiService = {
     accessToken: string,
     workspaceId: string,
     userId: string,
-    input: SummarizeInput
+    input: SummarizeInput,
   ) {
     const supabase = await this.assertCanGenerateInProject(
       accessToken,
       workspaceId,
       input.project_id,
-      userId
+      userId,
     );
 
     const sections: string[] = [];
@@ -315,9 +341,9 @@ export const aiService = {
       }
 
       sections.push(
-        `Task: ${task.title} (Status: ${task.status}, Priority: ${task.priority})\nDescription:\n${task.description || "No description provided."}`
+        `Task: ${task.title} (Status: ${task.status}, Priority: ${task.priority})\nDescription:\n${task.description || "No description provided."}`,
       );
-const { data: comments, error: commentsError } = await supabase
+      const { data: comments, error: commentsError } = await supabase
         .from("comments")
         .select(
           `
@@ -326,7 +352,7 @@ const { data: comments, error: commentsError } = await supabase
           author:profiles (
             full_name
           )
-        `
+        `,
         )
         .eq("task_id", input.task_id)
         .order("created_at", { ascending: true });
@@ -376,12 +402,14 @@ const { data: comments, error: commentsError } = await supabase
             properties: {
               summary: {
                 type: Type.STRING,
-                description: "Concise 2 to 4 sentence summary of current progress and context",
+                description:
+                  "Concise 2 to 4 sentence summary of current progress and context",
               },
               key_decisions: {
                 type: Type.ARRAY,
                 items: { type: Type.STRING },
-                description: "Agreed decisions or technical choices from the discussion",
+                description:
+                  "Agreed decisions or technical choices from the discussion",
               },
               blockers: {
                 type: Type.ARRAY,
@@ -431,12 +459,17 @@ const { data: comments, error: commentsError } = await supabase
         response: summaryResult,
         tokens_used: tokensUsed,
       })
-      .select("id, workspace_id, project_id, action_type, tokens_used, created_at")
+      .select(
+        "id, workspace_id, project_id, action_type, tokens_used, created_at",
+      )
       .single();
 
     if (insertError) {
       if (insertError.code === "42501") {
-        throw new ApiError(403, "Insufficient permissions to save AI generation");
+        throw new ApiError(
+          403,
+          "Insufficient permissions to save AI generation",
+        );
       }
       throw new ApiError(500, insertError.message);
     }
@@ -444,6 +477,105 @@ const { data: comments, error: commentsError } = await supabase
     return {
       generation,
       summary: summaryResult,
+    };
+  },
+  //history of ai assistant
+
+  async listGenerations(
+    accessToken: string,
+    workspaceId: string,
+    userId: string,
+    filters: ListGenerationsQuery,
+  ) {
+    const supabase = createUserSupabaseClient(accessToken);
+
+    const { data: membership, error: memberError } = await supabase
+      .from("workspace_members")
+      .select("role")
+      .eq("workspace_id", workspaceId)
+      .eq("user_id", userId)
+      .maybeSingle();
+
+    if (memberError) {
+      throw new ApiError(500, memberError.message);
+    }
+
+    if (!membership) {
+      throw new ApiError(403, "You do not have access to this workspace");
+    }
+
+    const limit = filters.limit ?? 20;
+    const offset = filters.offset ?? 0;
+
+    let query = supabase
+      .from("ai_generations")
+      .select(
+        `
+        id,
+        workspace_id,
+        project_id,
+        user_id,
+        action_type,
+        prompt,
+        response,
+        tokens_used,
+        created_at,
+        author:profiles (
+          id,
+          full_name,
+          avatar_url
+        ),
+        project:projects (
+          id,
+          name
+        )
+      `,
+        { count: "exact" },
+      )
+      .eq("workspace_id", workspaceId)
+      .order("created_at", { ascending: false })
+      .range(offset, offset + limit - 1);
+
+    if (filters.project_id) {
+      query = query.eq("project_id", filters.project_id);
+    }
+
+    if (filters.action_type) {
+      query = query.eq("action_type", filters.action_type);
+    }
+
+    const { data, error, count } = await query;
+
+    if (error) {
+      throw new ApiError(500, error.message);
+    }
+
+    const generations = (data ?? []).map((row) => {
+      const authorRaw = row.author as
+        | { id: string; full_name: string | null; avatar_url: string | null }
+        | { id: string; full_name: string | null; avatar_url: string | null }[]
+        | null;
+      const projectRaw = row.project as
+        | { id: string; name: string }
+        | { id: string; name: string }[]
+        | null;
+
+      return {
+        ...row,
+        author: Array.isArray(authorRaw) ? (authorRaw[0] ?? null) : authorRaw,
+        project: Array.isArray(projectRaw)
+          ? (projectRaw[0] ?? null)
+          : projectRaw,
+      };
+    });
+
+    return {
+      generations,
+      pagination: {
+        total: count ?? 0,
+        limit,
+        offset,
+      },
     };
   },
 };

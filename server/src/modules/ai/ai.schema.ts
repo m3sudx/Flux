@@ -75,6 +75,36 @@ export const summarizeSchema = z.object({
     }),
 });
 
+// history of ai assistant 
+
+export const listGenerationsSchema = z.object({
+  params: z.object({
+    workspaceId: z.uuid("Invalid workspace ID"),
+  }),
+  query: z.object({
+    project_id: z.uuid("Invalid project ID").optional(),
+    action_type: z.enum(["draft_task", "breakdown", "summarize"]).optional(),
+    limit: z.coerce
+      .number()
+      .int()
+      .min(1, "Limit must be at least 1")
+      .max(100, "Limit must be at most 100")
+      .optional(),
+    offset: z.coerce
+      .number()
+      .int()
+      .min(0, "Offset must be at least 0")
+      .optional(),
+  }),
+});
+
+export interface ListGenerationsQuery {
+  project_id?: string;
+  action_type?: "draft_task" | "breakdown" | "summarize";
+  limit?: number;
+  offset?: number;
+}
+
 export type SummarizeInput = z.infer<typeof summarizeSchema>["body"];
 
 export interface SummarizeResult {
