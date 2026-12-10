@@ -3,7 +3,7 @@ import { gemini} from "../../config/gemini";
 import { createUserSupabaseClient } from "../../config/supabase";
 import { env } from "../../config/env";
 import { ApiError } from "../../utils/ApiError";
-import { DraftTaskInput, DraftTaskResult } from "./ai.schema";
+import { BreakdownTaskResult, DraftTaskInput, DraftTaskResult,BreakdownTaskInput   } from "./ai.schema";
 
 export const aiService = {
   async assertCanGenerateInProject(
@@ -148,6 +148,136 @@ export const aiService = {
     return {
       generation,
       draft,
+    };
+  },
+
+  //ai breakdown
+
+  async breakdownTask(
+    accessToken: string,
+    workspaceId: string,
+    userId: string,
+    input: BreakdownTaskInput
+  ) {
+    const supabase = await this.assertCanGenerateInProject(
+      accessToken,
+      workspaceId,
+      input.project_id,
+      userId
+    );
+
+    let taskTitle = input.title;
+    let taskDescription = input.description;
+
+    if (input.task_id) {
+      const { data: task, error: taskError } = await supabase
+        .from("tasks")
+        .select("id, title, description")
+        .eq("id", input.task_id)
+        .eq("project_id", input.project_id)
+        .maybeSingle();
+
+      if (taskError) {
+        throw new ApiError(500, taskError.message);
+      }
+
+      if (!task) {
+        throw new ApiError(404, "Task not found in this project");
+      }
+
+      taskTitle = input.title ?? task.title;
+      taskDescription = input.description ?? task.description ?? undefined;
+    }
+
+    const promptText = taskDescription
+      ? `Task Title: ${taskTitle}\n\nTask Description:\n${taskDescription}`
+      : `Task Title: ${taskTitle}`;
+
+    let rawText: string | undefined;
+    let tokensUsed: number | null = null;
+
+    try {
+      const response = await gemini.models.generateContent({
+        model: env.GEMINI_MODEL,
+        contents: promptText,
+        config: {
+          systemInstruction:
+            "You are a senior technical lead. Break the given task down into 3 to 8 small, sequential, actionable subtasks. Each subtask title must start with a clear action verb and include a realistic time estimate in minutes.",
+          responseMimeType: "application/json",
+          responseSchema: {
+            type: Type.OBJECT,
+            properties: {
+              subtasks: {
+                type: Type.ARRAY,
+                description: "Ordered list of actionable subtasks",
+                items: {
+                  type: Type.OBJECT,
+                  properties: {
+                    title: {
+                      type: Type.STRING,
+                      description:
+                        "Concrete, action-oriented subtask title starting with a verb",
+                    },
+                    estimated_minutes: {
+                      type: Type.INTEGER,
+                      description:
+                        "Realistic duration estimate in minutes (e.g., 15, 30, 45, 60)",
+                    },
+                  },
+                  required: ["title", "estimated_minutes"],
+                },
+              },
+            },
+            required: ["subtasks"],
+          },
+        },
+      });
+
+      rawText = response.text;
+      tokensUsed = response.usageMetadata?.totalTokenCount ?? null;
+    } catch (err) {
+      const message =
+        err instanceof Error
+          ? err.message
+          : "Failed to communicate with Gemini API";
+      throw new ApiError(502, `AI generation failed: ${message}`);
+    }
+
+    if (!rawText) {
+      throw new ApiError(502, "AI service returned an empty response");
+    }
+
+    let breakdown: BreakdownTaskResult;
+    try {
+      breakdown = JSON.parse(rawText) as BreakdownTaskResult;
+    } catch {
+      throw new ApiError(502, "AI service returned invalid JSON");
+    }
+
+    const { data: generation, error: insertError } = await supabase
+      .from("ai_generations")
+      .insert({
+        workspace_id: workspaceId,
+        project_id: input.project_id,
+        user_id: userId,
+        action_type: "breakdown",
+        prompt: promptText,
+        response: breakdown,
+        tokens_used: tokensUsed,
+      })
+      .select("id, workspace_id, project_id, action_type, tokens_used, created_at")
+      .single();
+
+    if (insertError) {
+      if (insertError.code === "42501") {
+        throw new ApiError(403, "Insufficient permissions to save AI generation");
+      }
+      throw new ApiError(500, insertError.message);
+    }
+
+    return {
+      generation,
+      breakdown,
     };
   },
 };

@@ -27,3 +27,40 @@ export interface DraftTaskResult {
   priority: "low" | "medium" | "high" | "urgent";
   suggested_subtasks: string[];
 }
+
+export const breakdownTaskSchema = z.object({
+  params: z.object({
+    workspaceId: z.uuid("Invalid workspace ID"),
+  }),
+  body: z
+    .object({
+      project_id: z.uuid("Invalid project ID"),
+      task_id: z.uuid("Invalid task ID").optional(),
+      title: z
+        .string()
+        .trim()
+        .min(3, "Task title must be at least 3 characters")
+        .max(300, "Task title must be at most 300 characters")
+        .optional(),
+      description: z
+        .string()
+        .trim()
+        .max(5000, "Task description must be at most 5000 characters")
+        .optional(),
+    })
+    .refine((data) => Boolean(data.task_id || data.title), {
+      message: "Either task_id or title is required",
+      path: ["title"],
+    }),
+});
+
+export type BreakdownTaskInput = z.infer<typeof breakdownTaskSchema>["body"];
+
+export interface BreakdownSubtaskItem {
+  title: string;
+  estimated_minutes: number;
+}
+
+export interface BreakdownTaskResult {
+  subtasks: BreakdownSubtaskItem[];
+}
