@@ -31,4 +31,18 @@ export const aiController = {
       data,
     });
   },
+  //ai summarize controller
+  async summarize(req: Request, res: Response) {
+    const data = await aiService.summarize(
+      req.user!.accessToken,
+      req.params.workspaceId as string,
+      req.user!.id,
+      req.body
+    );
+
+    res.status(200).json({
+      success: true,
+      data,
+    });
+  },
 };
