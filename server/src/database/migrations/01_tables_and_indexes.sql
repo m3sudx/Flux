@@ -92,6 +92,8 @@ CREATE TABLE comments (
   task_id UUID NOT NULL REFERENCES tasks(id) ON DELETE CASCADE,
   author_id UUID REFERENCES profiles(id) ON DELETE
   SET NULL,
+  created_by UUID REFERENCES profiles(id) ON DELETE
+  SET NULL,
     body TEXT NOT NULL,
     created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
