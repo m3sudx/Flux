@@ -1,5 +1,5 @@
 -- 03_rls_policies.sql
--- Security helpers and Row-Level Security (RBAC)
+
 
 -- 1. HELPER FUNCTIONS
 CREATE OR REPLACE FUNCTION public.is_workspace_member(p_workspace_id UUID)
@@ -93,95 +93,107 @@ CREATE POLICY "Authenticated users can create workspaces"
 ON workspaces FOR INSERT TO authenticated
 WITH CHECK (created_by = (SELECT auth.uid()));
 
-CREATE POLICY "Admins can update workspaces"
+CREATE POLICY "Owners and admins can update workspaces"
 ON workspaces FOR UPDATE TO authenticated
-USING (public.has_workspace_role(id, ARRAY['admin']::public.workspace_role[]))
-WITH CHECK (public.has_workspace_role(id, ARRAY['admin']::public.workspace_role[]));
+USING (public.has_workspace_role(id, ARRAY['owner', 'admin']::public.workspace_role[]))
+WITH CHECK (public.has_workspace_role(id, ARRAY['owner', 'admin']::public.workspace_role[]));
 
-CREATE POLICY "Admins can delete workspaces"
+CREATE POLICY "Owners can delete workspaces"
 ON workspaces FOR DELETE TO authenticated
-USING (public.has_workspace_role(id, ARRAY['admin']::public.workspace_role[]));
+USING (public.has_workspace_role(id, ARRAY['owner']::public.workspace_role[]));
 
 -- 5. WORKSPACE MEMBERS
 CREATE POLICY "Members can view workspace membership"
 ON workspace_members FOR SELECT TO authenticated
 USING (public.is_workspace_member(workspace_id));
 
-CREATE POLICY "Admins can add workspace members"
+CREATE POLICY "Owners and admins can add non-owner members"
 ON workspace_members FOR INSERT TO authenticated
-WITH CHECK (public.has_workspace_role(workspace_id, ARRAY['admin']::public.workspace_role[]));
+WITH CHECK (
+  role <> 'owner'
+  AND public.has_workspace_role(workspace_id, ARRAY['owner', 'admin']::public.workspace_role[])
+);
 
-CREATE POLICY "Admins can update workspace members"
+CREATE POLICY "Owners and admins can update non-owner roles"
 ON workspace_members FOR UPDATE TO authenticated
-USING (public.has_workspace_role(workspace_id, ARRAY['admin']::public.workspace_role[]))
-WITH CHECK (public.has_workspace_role(workspace_id, ARRAY['admin']::public.workspace_role[]));
+USING (
+  role <> 'owner'
+  AND public.has_workspace_role(workspace_id, ARRAY['owner', 'admin']::public.workspace_role[])
+)
+WITH CHECK (
+  role IN ('admin', 'member', 'viewer')
+  AND public.has_workspace_role(workspace_id, ARRAY['owner', 'admin']::public.workspace_role[])
+);
 
-CREATE POLICY "Admins can remove members and users can leave"
+CREATE POLICY "Owners and admins can remove non-owners or non-owners can leave"
 ON workspace_members FOR DELETE TO authenticated
 USING (
-  user_id = (SELECT auth.uid())
-  OR public.has_workspace_role(workspace_id, ARRAY['admin']::public.workspace_role[])
+  role <> 'owner'
+  AND (
+    user_id = (SELECT auth.uid())
+    OR public.has_workspace_role(workspace_id, ARRAY['owner', 'admin']::public.workspace_role[])
+  )
 );
 
 -- 6. WORKSPACE INVITATIONS
-CREATE POLICY "Admins can view workspace invitations"
+CREATE POLICY "Owners and admins can view workspace invitations"
 ON workspace_invitations FOR SELECT TO authenticated
-USING (public.has_workspace_role(workspace_id, ARRAY['admin']::public.workspace_role[]));
+USING (public.has_workspace_role(workspace_id, ARRAY['owner', 'admin']::public.workspace_role[]));
 
-CREATE POLICY "Admins can create workspace invitations"
+CREATE POLICY "Owners and admins can create workspace invitations"
 ON workspace_invitations FOR INSERT TO authenticated
-WITH CHECK (public.has_workspace_role(workspace_id, ARRAY['admin']::public.workspace_role[]));
+WITH CHECK (public.has_workspace_role(workspace_id, ARRAY['owner', 'admin']::public.workspace_role[]));
 
-CREATE POLICY "Admins can update workspace invitations"
+CREATE POLICY "Owners and admins can update workspace invitations"
 ON workspace_invitations FOR UPDATE TO authenticated
-USING (public.has_workspace_role(workspace_id, ARRAY['admin']::public.workspace_role[]))
-WITH CHECK (public.has_workspace_role(workspace_id, ARRAY['admin']::public.workspace_role[]));
+USING (public.has_workspace_role(workspace_id, ARRAY['owner', 'admin']::public.workspace_role[]))
+WITH CHECK (public.has_workspace_role(workspace_id, ARRAY['owner', 'admin']::public.workspace_role[]));
 
-CREATE POLICY "Admins can delete workspace invitations"
+CREATE POLICY "Owners and admins can delete workspace invitations"
 ON workspace_invitations FOR DELETE TO authenticated
-USING (public.has_workspace_role(workspace_id, ARRAY['admin']::public.workspace_role[]));
+USING (public.has_workspace_role(workspace_id, ARRAY['owner', 'admin']::public.workspace_role[]));
 
 -- 7. PROJECTS
 CREATE POLICY "Workspace members can view projects"
 ON projects FOR SELECT TO authenticated
 USING (public.is_workspace_member(workspace_id));
 
-CREATE POLICY "Admins and members can create projects"
+CREATE POLICY "Owners, admins, and members can create projects"
 ON projects FOR INSERT TO authenticated
 WITH CHECK (
   created_by = (SELECT auth.uid())
-  AND public.has_workspace_role(workspace_id, ARRAY['admin', 'member']::public.workspace_role[])
+  AND public.has_workspace_role(workspace_id, ARRAY['owner', 'admin', 'member']::public.workspace_role[])
 );
 
-CREATE POLICY "Admins and members can update projects"
+CREATE POLICY "Owners, admins, and members can update projects"
 ON projects FOR UPDATE TO authenticated
-USING (public.has_workspace_role(workspace_id, ARRAY['admin', 'member']::public.workspace_role[]))
-WITH CHECK (public.has_workspace_role(workspace_id, ARRAY['admin', 'member']::public.workspace_role[]));
+USING (public.has_workspace_role(workspace_id, ARRAY['owner', 'admin', 'member']::public.workspace_role[]))
+WITH CHECK (public.has_workspace_role(workspace_id, ARRAY['owner', 'admin', 'member']::public.workspace_role[]));
 
-CREATE POLICY "Admins can delete projects"
+CREATE POLICY "Owners and admins can delete projects"
 ON projects FOR DELETE TO authenticated
-USING (public.has_workspace_role(workspace_id, ARRAY['admin']::public.workspace_role[]));
+USING (public.has_workspace_role(workspace_id, ARRAY['owner', 'admin']::public.workspace_role[]));
 
 -- 8. TASKS
 CREATE POLICY "Workspace members can view tasks"
 ON tasks FOR SELECT TO authenticated
 USING (public.is_workspace_member(workspace_id));
 
-CREATE POLICY "Admins and members can create tasks"
+CREATE POLICY "Owners, admins, and members can create tasks"
 ON tasks FOR INSERT TO authenticated
 WITH CHECK (
   creator_id = (SELECT auth.uid())
-  AND public.has_workspace_role(workspace_id, ARRAY['admin', 'member']::public.workspace_role[])
+  AND public.has_workspace_role(workspace_id, ARRAY['owner', 'admin', 'member']::public.workspace_role[])
 );
 
-CREATE POLICY "Admins and members can update tasks"
+CREATE POLICY "Owners, admins, and members can update tasks"
 ON tasks FOR UPDATE TO authenticated
-USING (public.has_workspace_role(workspace_id, ARRAY['admin', 'member']::public.workspace_role[]))
-WITH CHECK (public.has_workspace_role(workspace_id, ARRAY['admin', 'member']::public.workspace_role[]));
+USING (public.has_workspace_role(workspace_id, ARRAY['owner', 'admin', 'member']::public.workspace_role[]))
+WITH CHECK (public.has_workspace_role(workspace_id, ARRAY['owner', 'admin', 'member']::public.workspace_role[]));
 
-CREATE POLICY "Admins and members can delete tasks"
+CREATE POLICY "Owners, admins, and members can delete tasks"
 ON tasks FOR DELETE TO authenticated
-USING (public.has_workspace_role(workspace_id, ARRAY['admin', 'member']::public.workspace_role[]));
+USING (public.has_workspace_role(workspace_id, ARRAY['owner', 'admin', 'member']::public.workspace_role[]));
 
 -- 9. SUBTASKS
 CREATE POLICY "Workspace members can view subtasks"
@@ -194,40 +206,40 @@ USING (
   )
 );
 
-CREATE POLICY "Admins and members can create subtasks"
+CREATE POLICY "Owners, admins, and members can create subtasks"
 ON subtasks FOR INSERT TO authenticated
 WITH CHECK (
   EXISTS (
     SELECT 1 FROM tasks t
     WHERE t.id = subtasks.task_id
-      AND public.has_workspace_role(t.workspace_id, ARRAY['admin', 'member']::public.workspace_role[])
+      AND public.has_workspace_role(t.workspace_id, ARRAY['owner', 'admin', 'member']::public.workspace_role[])
   )
 );
 
-CREATE POLICY "Admins and members can update subtasks"
+CREATE POLICY "Owners, admins, and members can update subtasks"
 ON subtasks FOR UPDATE TO authenticated
 USING (
   EXISTS (
     SELECT 1 FROM tasks t
     WHERE t.id = subtasks.task_id
-      AND public.has_workspace_role(t.workspace_id, ARRAY['admin', 'member']::public.workspace_role[])
+      AND public.has_workspace_role(t.workspace_id, ARRAY['owner', 'admin', 'member']::public.workspace_role[])
   )
 )
 WITH CHECK (
   EXISTS (
     SELECT 1 FROM tasks t
     WHERE t.id = subtasks.task_id
-      AND public.has_workspace_role(t.workspace_id, ARRAY['admin', 'member']::public.workspace_role[])
+      AND public.has_workspace_role(t.workspace_id, ARRAY['owner', 'admin', 'member']::public.workspace_role[])
   )
 );
 
-CREATE POLICY "Admins and members can delete subtasks"
+CREATE POLICY "Owners, admins, and members can delete subtasks"
 ON subtasks FOR DELETE TO authenticated
 USING (
   EXISTS (
     SELECT 1 FROM tasks t
     WHERE t.id = subtasks.task_id
-      AND public.has_workspace_role(t.workspace_id, ARRAY['admin', 'member']::public.workspace_role[])
+      AND public.has_workspace_role(t.workspace_id, ARRAY['owner', 'admin', 'member']::public.workspace_role[])
   )
 );
 
@@ -242,18 +254,18 @@ USING (
   )
 );
 
-CREATE POLICY "Admins and members can create comments"
+CREATE POLICY "Owners, admins, and members can create comments"
 ON comments FOR INSERT TO authenticated
 WITH CHECK (
   author_id = (SELECT auth.uid())
   AND EXISTS (
     SELECT 1 FROM tasks t
     WHERE t.id = comments.task_id
-      AND public.has_workspace_role(t.workspace_id, ARRAY['admin', 'member']::public.workspace_role[])
+      AND public.has_workspace_role(t.workspace_id, ARRAY['owner', 'admin', 'member']::public.workspace_role[])
   )
 );
 
-CREATE POLICY "Authors and admins can update comments"
+CREATE POLICY "Authors, owners, and admins can update comments"
 ON comments FOR UPDATE TO authenticated
 USING (
   EXISTS (
@@ -262,9 +274,9 @@ USING (
       AND (
         (
           comments.author_id = (SELECT auth.uid())
-          AND public.has_workspace_role(t.workspace_id, ARRAY['admin', 'member']::public.workspace_role[])
+          AND public.has_workspace_role(t.workspace_id, ARRAY['owner', 'admin', 'member']::public.workspace_role[])
         )
-        OR public.has_workspace_role(t.workspace_id, ARRAY['admin']::public.workspace_role[])
+        OR public.has_workspace_role(t.workspace_id, ARRAY['owner', 'admin']::public.workspace_role[])
       )
   )
 )
@@ -275,14 +287,14 @@ WITH CHECK (
       AND (
         (
           comments.author_id = (SELECT auth.uid())
-          AND public.has_workspace_role(t.workspace_id, ARRAY['admin', 'member']::public.workspace_role[])
+          AND public.has_workspace_role(t.workspace_id, ARRAY['owner', 'admin', 'member']::public.workspace_role[])
         )
-        OR public.has_workspace_role(t.workspace_id, ARRAY['admin']::public.workspace_role[])
+        OR public.has_workspace_role(t.workspace_id, ARRAY['owner', 'admin']::public.workspace_role[])
       )
   )
 );
 
-CREATE POLICY "Authors and admins can delete comments"
+CREATE POLICY "Authors, owners, and admins can delete comments"
 ON comments FOR DELETE TO authenticated
 USING (
   EXISTS (
@@ -291,9 +303,9 @@ USING (
       AND (
         (
           comments.author_id = (SELECT auth.uid())
-          AND public.has_workspace_role(t.workspace_id, ARRAY['admin', 'member']::public.workspace_role[])
+          AND public.has_workspace_role(t.workspace_id, ARRAY['owner', 'admin', 'member']::public.workspace_role[])
         )
-        OR public.has_workspace_role(t.workspace_id, ARRAY['admin']::public.workspace_role[])
+        OR public.has_workspace_role(t.workspace_id, ARRAY['owner', 'admin']::public.workspace_role[])
       )
   )
 );
@@ -303,9 +315,9 @@ CREATE POLICY "Workspace members can view AI generations"
 ON ai_generations FOR SELECT TO authenticated
 USING (public.is_workspace_member(workspace_id));
 
-CREATE POLICY "Admins and members can create AI generations"
+CREATE POLICY "Owners, admins, and members can create AI generations"
 ON ai_generations FOR INSERT TO authenticated
 WITH CHECK (
   user_id = (SELECT auth.uid())
-  AND public.has_workspace_role(workspace_id, ARRAY['admin', 'member']::public.workspace_role[])
+  AND public.has_workspace_role(workspace_id, ARRAY['owner', 'admin', 'member']::public.workspace_role[])
 );
