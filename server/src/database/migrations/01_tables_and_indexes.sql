@@ -11,7 +11,7 @@ CREATE TYPE task_status AS ENUM (
   'done'
 );
 CREATE TYPE task_priority AS ENUM ('low', 'medium', 'high', 'urgent');
-CREATE TYPE ai_action_type AS ENUM ('task_breakdown', 'project_summary');
+CREATE TYPE ai_action_type AS ENUM ('task_breakdown', 'project_summary','draft_task');
 -- TABLES
 CREATE TABLE profiles (
   id UUID PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
