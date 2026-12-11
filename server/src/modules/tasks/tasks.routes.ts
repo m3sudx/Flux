@@ -17,7 +17,7 @@ import {
   updateTaskSchema,
 } from "./tasks.schema";
 
-export const projectTasksRouter = Router();
+export const projectTasksRouter = Router({ mergeParams: true });
 projectTasksRouter.use(requireAuth);
 projectTasksRouter.get("/", validate(listTasksSchema), listTasks);
 projectTasksRouter.post("/", validate(createTaskSchema), createTask);
