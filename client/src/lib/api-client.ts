@@ -37,7 +37,7 @@ async function request<T>(
       data: { session },
     } = await supabase.auth.getSession();
 
-    if (session?.access_token) {
+    if (session) {
       requestHeaders.set("Authorization", `Bearer ${session.access_token}`);
     }
   }
