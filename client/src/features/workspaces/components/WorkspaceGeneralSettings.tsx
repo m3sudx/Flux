@@ -79,11 +79,11 @@ export function WorkspaceGeneralSettings() {
   return (
     <div className="space-y-5">
       {canManageWorkspace && (
-        <section className="rounded-xl border border-[#27272A] bg-[#161618] p-6">
-          <h2 className="text-base font-semibold text-[#F4F4F5]">
+        <section className="rounded-xl border border-border bg-surface p-6">
+          <h2 className="text-base font-semibold text-ink">
             Workspace General Settings
           </h2>
-          <p className="mt-1 text-xs text-[#A1A1AA]">
+          <p className="mt-1 text-xs text-muted">
             Update how this workspace appears across boards and invitations.
           </p>
 
@@ -91,7 +91,7 @@ export function WorkspaceGeneralSettings() {
             <div>
               <label
                 htmlFor="settings-workspace-name"
-                className="mb-1.5 block text-xs font-medium text-[#A1A1AA]"
+                className="mb-1.5 block text-xs font-medium text-muted"
               >
                 Workspace Name
               </label>
@@ -100,7 +100,7 @@ export function WorkspaceGeneralSettings() {
                 type="text"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                className="h-10 w-full rounded-lg border border-[#27272A] bg-[#0F0F10] px-3 text-sm text-[#F4F4F5] focus:border-[#FF6B00] focus:outline-none"
+                className="h-10 w-full rounded-lg border border-border bg-canvas px-3 text-sm text-ink focus:border-accent focus:outline-none"
               />
             </div>
 
@@ -130,13 +130,13 @@ export function WorkspaceGeneralSettings() {
       )}
 
       {isOwner && (
-        <section className="rounded-xl border border-rose-500/25 bg-[#161618] p-6">
+        <section className="rounded-xl border border-rose-500/25 bg-surface p-6">
           <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
             <div>
               <h3 className="text-sm font-semibold text-rose-400">
                 Delete Workspace
               </h3>
-              <p className="mt-1 text-xs text-[#A1A1AA]">
+              <p className="mt-1 text-xs text-muted">
                 Permanently remove this workspace, its projects, tasks, and AI
                 history. This action cannot be undone.
               </p>
@@ -169,9 +169,9 @@ export function WorkspaceGeneralSettings() {
         maxWidthClass="max-w-[440px]"
       >
         <div className="space-y-4">
-          <p className="text-xs leading-relaxed text-[#A1A1AA]">
+          <p className="text-xs leading-relaxed text-muted">
             Type{" "}
-            <span className="font-mono font-semibold text-[#F4F4F5]">
+            <span className="font-mono font-semibold text-ink">
               {workspace.name}
             </span>{" "}
             below to permanently delete this workspace and all associated data.
@@ -182,7 +182,7 @@ export function WorkspaceGeneralSettings() {
             value={confirmName}
             onChange={(e) => setConfirmName(e.target.value)}
             placeholder={workspace.name}
-            className="h-10 w-full rounded-lg border border-[#27272A] bg-[#0F0F10] px-3 text-sm text-[#F4F4F5] focus:border-rose-500 focus:outline-none"
+            className="h-10 w-full rounded-lg border border-border bg-canvas px-3 text-sm text-ink focus:border-rose-500 focus:outline-none"
           />
 
           {deleteError && (
