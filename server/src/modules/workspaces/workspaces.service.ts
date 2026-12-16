@@ -14,8 +14,17 @@ import type {
 } from "./workspaces.schema";
 
 export const workspacesService = {
-  async listWorkspaces(accessToken: string): Promise<WorkspaceListItem[]> {
+ async listWorkspaces(accessToken: string): Promise<WorkspaceListItem[]> {
     const supabase = createUserSupabaseClient(accessToken);
+
+    const {
+      data: { user },
+      error: authError,
+    } = await supabase.auth.getUser();
+
+    if (authError || !user) {
+      throw new ApiError(401, "Not authenticated");
+    }
 
     const { data, error } = await supabase
       .from("workspace_members")
@@ -31,6 +40,7 @@ export const workspacesService = {
         )
       `,
       )
+      .eq("user_id", user.id)
       .order("joined_at", { ascending: false });
 
     if (error) {
@@ -54,7 +64,6 @@ export const workspacesService = {
         };
       });
   },
-
   async createWorkspace(accessToken: string, input: CreateWorkspaceInput) {
     const supabase = createUserSupabaseClient(accessToken);
 

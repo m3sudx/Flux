@@ -1,74 +1,80 @@
 import { apiClient } from "@/lib/api-client";
-import type { WorkspaceRole } from "@/types/api.types";
+import { createClient } from "@/lib/supabase/client";
 import type {
   CreateWorkspaceDto,
   UpdateWorkspaceDto,
   Workspace,
   WorkspaceWithRole,
 } from "../types/workspace.types";
-
-type RawWorkspacePayload = Workspace & {
+import { WorkspaceRole} from "@/types/api.types";
+interface RawWorkspacePayload {
+  id?: string;
+  user_id?: string;
+  name?: string;
+  slug?: string;
+  description?: string | null;
+  created_at?: string;
   role?: WorkspaceRole;
-  membership?: { role?: WorkspaceRole };
+  workspaces?: Workspace;
   workspace?: Workspace;
-};
+}
 
 function normalizeWorkspaceWithRole(raw: RawWorkspacePayload): WorkspaceWithRole {
-  const base = raw.workspace ?? raw;
-  const role: WorkspaceRole =
-    raw.role ?? raw.membership?.role ?? "owner";
-
+  const nested = raw.workspaces ?? raw.workspace;
   return {
-    id: base.id,
-    name: base.name,
-    slug: base.slug,
-    owner_id: base.owner_id,
-    created_at: base.created_at,
-    updated_at: base.updated_at,
-    role,
+    id: nested?.id ?? raw.id ?? "",
+    name: nested?.name ?? raw.name ?? "Untitled Workspace",
+    slug: nested?.slug ?? raw.slug ?? "",
+    description: nested?.description ?? raw.description ?? null,
+    created_at: nested?.created_at ?? raw.created_at ?? new Date().toISOString(),
+    role: raw.role ?? "member",
   };
 }
 
 export async function getWorkspaces(): Promise<WorkspaceWithRole[]> {
-  const result = await apiClient.get<
-    RawWorkspacePayload[] | { workspaces: RawWorkspacePayload[] }
-  >("/workspaces");
+  const supabase = createClient();
+  const [{ data: authData }, data] = await Promise.all([
+    supabase.auth.getUser(),
+    apiClient.get<RawWorkspacePayload[]>("/workspaces"),
+  ]);
 
-  const list = Array.isArray(result) ? result : result?.workspaces ?? [];
-  return list.map(normalizeWorkspaceWithRole);
+  if (!Array.isArray(data)) return [];
+
+  const currentUserId = authData.user?.id;
+  const ownRows = currentUserId
+    ? data.filter((row) => !row.user_id || row.user_id === currentUserId)
+    : data;
+
+  const deduped = new Map<string, WorkspaceWithRole>();
+  for (const row of ownRows) {
+    const normalized = normalizeWorkspaceWithRole(row);
+    if (!normalized.id) continue;
+    // Prefer 'owner' if duplicate rows still exist before backend filter is applied
+    const existing = deduped.get(normalized.id);
+    if (!existing || normalized.role === "owner") {
+      deduped.set(normalized.id, normalized);
+    }
+  }
+
+  return Array.from(deduped.values());
 }
 
-export async function getWorkspaceById(
-  workspaceId: string
-): Promise<WorkspaceWithRole> {
-  const result = await apiClient.get<RawWorkspacePayload>(
-    `/workspaces/${workspaceId}`
-  );
-  return normalizeWorkspaceWithRole(result);
+export async function getWorkspaceById(id: string): Promise<WorkspaceWithRole> {
+  const data = await apiClient.get<RawWorkspacePayload>(`/workspaces/${id}`);
+  return normalizeWorkspaceWithRole(data);
 }
 
-export async function createWorkspace(
-  dto: CreateWorkspaceDto
-): Promise<WorkspaceWithRole> {
-  const result = await apiClient.post<RawWorkspacePayload>("/workspaces", dto);
-  const normalized = normalizeWorkspaceWithRole(result);
-  return {
-    ...normalized,
-    role: normalized.role || "owner",
-  };
+export async function createWorkspace(dto: CreateWorkspaceDto): Promise<Workspace> {
+  return apiClient.post<Workspace>("/workspaces", dto);
 }
 
 export async function updateWorkspace(
-  workspaceId: string,
+  id: string,
   dto: UpdateWorkspaceDto
 ): Promise<Workspace> {
-  const result = await apiClient.patch<RawWorkspacePayload>(
-    `/workspaces/${workspaceId}`,
-    dto
-  );
-  return result.workspace ?? result;
+  return apiClient.patch<Workspace>(`/workspaces/${id}`, dto);
 }
 
-export async function deleteWorkspace(workspaceId: string): Promise<void> {
-  await apiClient.delete(`/workspaces/${workspaceId}`);
+export async function deleteWorkspace(id: string): Promise<void> {
+  await apiClient.delete<void>(`/workspaces/${id}`);
 }
