@@ -22,23 +22,23 @@ export default function WorkspaceLayout({
 }: WorkspaceLayoutProps) {
   const { workspaceId } = use(params);
   const { data, isLoading, isError } = useWorkspaceDetail(workspaceId);
-  const { data: workspaces } = useWorkspaces();
+  const { data: workspaces, isLoading: isWorkspacesLoading } = useWorkspaces();
 
-  if (isLoading) {
+  if (isLoading || (isWorkspacesLoading && !workspaces)) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-canvas">
-        <Loader2 className="h-5 w-5 animate-spin text-accent" />
+      <div className="flex min-h-screen items-center justify-center bg-[#0F0F10]">
+        <Loader2 className="h-5 w-5 animate-spin text-[#FF6B00]" />
       </div>
     );
   }
 
   if (isError || !data) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-canvas px-4 text-center">
-        <h1 className="text-lg font-semibold text-ink">
+      <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-[#0F0F10] px-4 text-center">
+        <h1 className="text-lg font-semibold text-[#F4F4F5]">
           Workspace not found or access denied
         </h1>
-        <p className="max-w-sm text-xs text-muted">
+        <p className="max-w-sm text-xs text-[#A1A1AA]">
           You may not have permission to view this workspace, or it no longer
           exists.
         </p>
