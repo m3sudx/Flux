@@ -26,19 +26,19 @@ export default function WorkspaceLayout({
 
   if (isLoading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#0F0F10]">
-        <Loader2 className="h-5 w-5 animate-spin text-[#FF6B00]" />
+      <div className="flex min-h-screen items-center justify-center bg-canvas">
+        <Loader2 className="h-5 w-5 animate-spin text-accent" />
       </div>
     );
   }
 
   if (isError || !data) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-[#0F0F10] px-4 text-center">
-        <h1 className="text-lg font-semibold text-[#F4F4F5]">
+      <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-canvas px-4 text-center">
+        <h1 className="text-lg font-semibold text-ink">
           Workspace not found or access denied
         </h1>
-        <p className="max-w-sm text-xs text-[#A1A1AA]">
+        <p className="max-w-sm text-xs text-muted">
           You may not have permission to view this workspace, or it no longer
           exists.
         </p>

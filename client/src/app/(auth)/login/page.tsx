@@ -57,14 +57,14 @@ function LoginCardSkeleton() {
   return (
     <div
       aria-hidden="true"
-      className="w-full max-w-[420px] h-[480px] bg-[#161618] border border-[#27272A] rounded-[12px] p-8 animate-pulse"
+      className="w-full max-w-105 h-120 bg-surface border border-border rounded-xl p-8 animate-pulse"
     />
   );
 }
 
 export default function LoginPage({ searchParams }: LoginPageProps) {
   return (
-    <div className="min-h-screen flex flex-col bg-[#0F0F10] text-[#F4F4F5]">
+    <div className="min-h-screen flex flex-col bg-canvas text-ink">
       <header className="px-6 py-5">
         <Link href="/" className="inline-flex items-center">
           <Logo />
