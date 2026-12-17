@@ -28,7 +28,7 @@ aiRouter.post(
 );
 
 aiRouter.get(
-  "/generations",
+  "/ai-history",
   validate(listGenerationsSchema),
   aiController.listGenerations
 );

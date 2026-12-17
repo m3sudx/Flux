@@ -1,6 +1,6 @@
 "use client";
 
-import { use, type ReactNode } from "react";
+import { Suspense, use, type ReactNode } from "react";
 import Link from "next/link";
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
@@ -16,20 +16,21 @@ interface WorkspaceLayoutProps {
   params: Promise<{ workspaceId: string }>;
 }
 
-export default function WorkspaceLayout({
-  children,
-  params,
-}: WorkspaceLayoutProps) {
+function FullScreenLoader() {
+  return (
+    <div className="flex min-h-screen items-center justify-center bg-[#0F0F10]">
+      <Loader2 className="h-5 w-5 animate-spin text-[#FF6B00]" />
+    </div>
+  );
+}
+
+function WorkspaceLayoutContent({ children, params }: WorkspaceLayoutProps) {
   const { workspaceId } = use(params);
   const { data, isLoading, isError } = useWorkspaceDetail(workspaceId);
   const { data: workspaces, isLoading: isWorkspacesLoading } = useWorkspaces();
 
   if (isLoading || (isWorkspacesLoading && !workspaces)) {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-[#0F0F10]">
-        <Loader2 className="h-5 w-5 animate-spin text-[#FF6B00]" />
-      </div>
-    );
+    return <FullScreenLoader />;
   }
 
   if (isError || !data) {
@@ -58,5 +59,18 @@ export default function WorkspaceLayout({
     <WorkspaceProvider workspace={data} role={resolvedRole}>
       <AppShell>{children}</AppShell>
     </WorkspaceProvider>
+  );
+}
+
+export default function WorkspaceLayout({
+  children,
+  params,
+}: WorkspaceLayoutProps) {
+  return (
+    <Suspense fallback={<FullScreenLoader />}>
+      <WorkspaceLayoutContent params={params}>
+        {children}
+      </WorkspaceLayoutContent>
+    </Suspense>
   );
 }
