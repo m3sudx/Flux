@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { AppShell } from "@/features/workspaces/components/AppShell";
+import { ProjectSidebarList } from "@/features/projects/components/ProjectSidebarList";
 import { WorkspaceProvider } from "@/features/workspaces/hooks/use-workspace-context";
 import {
   useWorkspaceDetail,
@@ -57,7 +58,7 @@ function WorkspaceLayoutContent({ children, params }: WorkspaceLayoutProps) {
 
   return (
     <WorkspaceProvider workspace={data} role={resolvedRole}>
-      <AppShell>{children}</AppShell>
+      <AppShell projectsSlot={<ProjectSidebarList />}>{children}</AppShell>
     </WorkspaceProvider>
   );
 }
