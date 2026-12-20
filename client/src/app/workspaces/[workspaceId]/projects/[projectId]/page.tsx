@@ -3,6 +3,7 @@
 import { use, useState } from "react";
 import Link from "next/link";
 import { Kanban, List, Loader2, Sparkles } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { AiTaskBreakdownModal } from "@/features/ai/components/AiTaskBreakdownModal";
 import {
@@ -11,6 +12,7 @@ import {
 } from "@/features/projects/components/ProjectHeader";
 import { useProjectDetail } from "@/features/projects/hooks/use-projects";
 import { useWorkspace } from "@/features/workspaces/hooks/use-workspace-context";
+import { ProjectTasksWorkspace } from "@/features/tasks/components/ProjectTasksWorkspace";
 
 interface ProjectDetailPageProps {
   params: Promise<{ workspaceId: string; projectId: string }>;
@@ -104,6 +106,10 @@ export default function ProjectDetailPage({ params }: ProjectDetailPageProps) {
         onClose={() => setIsBreakdownOpen(false)}
         workspaceId={workspaceId}
         projectId={projectId}
+      <ProjectTasksWorkspace
+        projectId={projectId}
+        activeView={activeView}
+        onViewChange={setActiveView}
       />
     </div>
   );
