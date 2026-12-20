@@ -21,6 +21,7 @@ export default function WorkspaceAiHistoryPage() {
     data: history = [],
     isLoading,
     isError,
+    error,
     refetch,
   } = useWorkspaceAiHistory(workspace.id);
 
@@ -36,13 +37,16 @@ export default function WorkspaceAiHistoryPage() {
 
       const inPrompt = item.prompt.toLowerCase().includes(query);
       const inResponse = item.response_text.toLowerCase().includes(query);
+      const inSubtasks = item.subtasks.some((subtask) =>
+        subtask.title.toLowerCase().includes(query)
+      );
       const inTasks = item.tasks_preview.some(
         (task) =>
           task.title.toLowerCase().includes(query) ||
           (task.description?.toLowerCase().includes(query) ?? false)
       );
 
-      return inPrompt || inResponse || inTasks;
+      return inPrompt || inResponse || inSubtasks || inTasks;
     });
   }, [history, search, selectedType]);
 
@@ -56,7 +60,7 @@ export default function WorkspaceAiHistoryPage() {
       <div>
         <h1 className="text-xl font-semibold text-[#F4F4F5]">AI History</h1>
         <p className="mt-1 text-xs text-[#A1A1AA]">
-          Browse past Ai prompts, drafts, and task breakdowns generated in{" "}
+          Browse past Gemini prompts, drafts, and task breakdowns generated in{" "}
           <span className="font-medium text-[#F4F4F5]">{workspace.name}</span>.
         </p>
       </div>
