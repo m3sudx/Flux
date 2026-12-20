@@ -3,6 +3,9 @@ import type {
   AiGeneratedTaskPreview,
   AiGenerationType,
   AiHistoryItem,
+  AiSubtask,
+  BreakdownTaskInput,
+  BreakdownTaskResponse,
 } from "../types/ai.types";
 
 interface RawActorShape {
@@ -26,11 +29,12 @@ interface RawAiHistoryRow {
   input?: string;
   response_text?: string;
   output_text?: string;
-  response?: string;
-  output?: string;
+  response?: unknown;
+  output?: unknown;
   result?: unknown;
   tasks_preview?: unknown;
   tasks?: unknown;
+  tokens_used?: number | null;
   model?: string | null;
   model_name?: string | null;
   created_at?: string;
@@ -40,27 +44,55 @@ interface RawAiHistoryRow {
   user?: RawActorShape | RawActorShape[] | null;
 }
 
+interface PaginatedAiHistoryPayload {
+  generations?: RawAiHistoryRow[];
+  pagination?: {
+    total: number;
+    limit: number;
+    offset: number;
+  };
+}
+
 function unwrapSingle<T>(value: T | T[] | null | undefined): T | null {
   if (!value) return null;
   return Array.isArray(value) ? (value[0] ?? null) : value;
 }
 
-function normalizeTasksPreview(raw: RawAiHistoryRow): AiGeneratedTaskPreview[] {
-  const resultObj =
-    raw.result && typeof raw.result === "object"
-      ? (raw.result as Record<string, unknown>)
-      : null;
+function asRecord(value: unknown): Record<string, unknown> | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    return null;
+  }
+  return value as Record<string, unknown>;
+}
 
-  const candidate =
-    raw.tasks_preview ?? raw.tasks ?? resultObj?.tasks ?? null;
+function normalizeSubtasks(raw: RawAiHistoryRow): AiSubtask[] {
+  const responseObj = asRecord(raw.response) ?? asRecord(raw.result);
+  const candidate = responseObj?.subtasks;
 
   if (!Array.isArray(candidate)) return [];
 
   return candidate
-    .filter(
-      (item): item is Record<string, unknown> =>
-        Boolean(item) && typeof item === "object"
-    )
+    .map(asRecord)
+    .filter((item): item is Record<string, unknown> => item !== null)
+    .map((item) => ({
+      title: String(item.title ?? "Untitled subtask"),
+      estimated_minutes:
+        typeof item.estimated_minutes === "number" &&
+        Number.isFinite(item.estimated_minutes)
+          ? item.estimated_minutes
+          : 0,
+    }));
+}
+
+function normalizeTasksPreview(raw: RawAiHistoryRow): AiGeneratedTaskPreview[] {
+  const resultObj = asRecord(raw.result) ?? asRecord(raw.response);
+  const candidate = raw.tasks_preview ?? raw.tasks ?? resultObj?.tasks ?? null;
+
+  if (!Array.isArray(candidate)) return [];
+
+  return candidate
+    .map(asRecord)
+    .filter((item): item is Record<string, unknown> => item !== null)
     .map((item) => ({
       title: String(item.title ?? "Untitled Task"),
       description:
@@ -73,26 +105,26 @@ function normalizeTasksPreview(raw: RawAiHistoryRow): AiGeneratedTaskPreview[] {
     }));
 }
 
-function normalizeResponseText(raw: RawAiHistoryRow): string {
-  const directText =
-    raw.response_text ?? raw.output_text ?? raw.response ?? raw.output;
+function normalizeResponseText(
+  raw: RawAiHistoryRow,
+  subtasks: AiSubtask[]
+): string {
+  const directText = raw.response_text ?? raw.output_text ?? raw.output;
+  if (typeof directText === "string") return directText;
+  if (typeof raw.response === "string") return raw.response;
+  if (typeof raw.result === "string") return raw.result;
 
-  if (typeof directText === "string") {
-    return directText;
-  }
+  const obj = asRecord(raw.response) ?? asRecord(raw.result);
+  if (!obj) return "";
 
-  if (typeof raw.result === "string") {
-    return raw.result;
-  }
+  if (typeof obj.text === "string") return obj.text;
+  if (typeof obj.summary === "string") return obj.summary;
+  if (typeof obj.description === "string") return obj.description;
 
-  if (raw.result && typeof raw.result === "object") {
-    const resultObj = raw.result as Record<string, unknown>;
-    if (typeof resultObj.text === "string") return resultObj.text;
-    if (typeof resultObj.summary === "string") return resultObj.summary;
-    return JSON.stringify(raw.result, null, 2);
-  }
+  // Structured breakdown responses render via `subtasks` instead of raw JSON
+  if (subtasks.length > 0) return "";
 
-  return "";
+  return JSON.stringify(obj, null, 2);
 }
 
 function normalizeAiHistoryItem(raw: RawAiHistoryRow): AiHistoryItem {
@@ -103,16 +135,20 @@ function normalizeAiHistoryItem(raw: RawAiHistoryRow): AiHistoryItem {
     unwrapSingle(raw.user);
 
   const userId = raw.user_id ?? raw.created_by ?? actorSource?.id ?? "";
+  const subtasks = normalizeSubtasks(raw);
 
   return {
     id: raw.id,
     workspace_id: raw.workspace_id,
     user_id: userId,
     project_id: raw.project_id ?? null,
-    type: raw.type ?? raw.action_type ?? raw.generation_type ?? "draft",
+    type: raw.action_type ?? raw.type ?? raw.generation_type ?? "draft",
     prompt: raw.prompt ?? raw.input_prompt ?? raw.input ?? "",
-    response_text: normalizeResponseText(raw),
+    response_text: normalizeResponseText(raw, subtasks),
+    subtasks,
     tasks_preview: normalizeTasksPreview(raw),
+    tokens_used:
+      typeof raw.tokens_used === "number" ? raw.tokens_used : null,
     model: raw.model ?? raw.model_name ?? null,
     created_at: raw.created_at ?? new Date().toISOString(),
     actor: {
@@ -124,13 +160,31 @@ function normalizeAiHistoryItem(raw: RawAiHistoryRow): AiHistoryItem {
   };
 }
 
+export function formatEstimatedMinutes(totalMinutes: number): string {
+  if (totalMinutes <= 0) return "0m";
+  if (totalMinutes < 60) return `${totalMinutes}m`;
+  const hours = Math.floor(totalMinutes / 60);
+  const remainder = totalMinutes % 60;
+  return remainder > 0 ? `${hours}h ${remainder}m` : `${hours}h`;
+}
+
 export async function getWorkspaceAiHistory(
   workspaceId: string
 ): Promise<AiHistoryItem[]> {
-  const data = await apiClient.get<RawAiHistoryRow[]>(
-    `/workspaces/${workspaceId}/ai-history`
-  );
+  const data = await apiClient.get<
+    RawAiHistoryRow[] | PaginatedAiHistoryPayload
+  >(`/workspaces/${workspaceId}/ai-history`);
 
-  if (!Array.isArray(data)) return [];
-  return data.map(normalizeAiHistoryItem);
+  const rows = Array.isArray(data) ? data : (data?.generations ?? []);
+  return rows.map(normalizeAiHistoryItem);
+}
+
+export async function breakdownTask(
+  workspaceId: string,
+  input: BreakdownTaskInput
+): Promise<BreakdownTaskResponse> {
+  return apiClient.post<BreakdownTaskResponse>(
+    `/workspaces/${workspaceId}/ai/breakdown`,
+    input
+  );
 }

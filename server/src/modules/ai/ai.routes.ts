@@ -16,7 +16,7 @@ aiRouter.post(
 
 
 aiRouter.post(
-  "/breakdown",
+  "/ai/breakdown",
   validate(breakdownTaskSchema),
   aiController.breakdownTask
 );

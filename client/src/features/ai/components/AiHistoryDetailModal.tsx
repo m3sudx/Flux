@@ -44,21 +44,19 @@ export function AiHistoryDetailModal({
 
   const formattedOutput =
     item.response_text ||
-    (item.tasks_preview.length > 0
-      ? item.tasks_preview
-          .map(
-            (t, idx) =>
-              `${idx + 1}. ${t.title}${t.description ? `\n   ${t.description}` : ""}`
-          )
-          .join("\n")
-      : "No text output recorded.");
+    (item.subtasks.length > 0
+      ? item.subtasks.map((s) => `- [ ] ${s.title}`).join("\n")
+      : item.tasks_preview.length > 0
+        ? item.tasks_preview
+            .map(
+              (t, idx) =>
+                `${idx + 1}. ${t.title}${t.description ? `\n   ${t.description}` : ""}`
+            )
+            .join("\n")
+        : "No text output recorded.");
 
   return (
-    <Modal
-      open={Boolean(item)}
-      onClose={onClose}
-      title="AI Generation Details"
-    >
+    <Modal open={Boolean(item)} onClose={onClose} title="AI Generation Details">
       <div className="max-h-[75vh] space-y-4 overflow-y-auto pr-1">
         {/* Metadata Strip */}
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#27272A] bg-[#0F0F10] px-3 py-2 text-[11px] text-[#A1A1AA]">
@@ -70,6 +68,12 @@ export function AiHistoryDetailModal({
               <>
                 <span className="text-[#27272A]">•</span>
                 <span className="font-mono">{item.model}</span>
+              </>
+            )}
+            {item.tokens_used !== null && (
+              <>
+                <span className="text-[#27272A]">•</span>
+                <span className="font-mono">{item.tokens_used} tokens</span>
               </>
             )}
           </div>
@@ -104,6 +108,29 @@ export function AiHistoryDetailModal({
             {item.prompt || "—"}
           </div>
         </div>
+
+        {/* Structured Subtasks Breakdown (when present) */}
+        {item.subtasks.length > 0 && (
+          <div className="space-y-2">
+            <div className="flex items-center gap-1.5 text-xs font-medium text-[#A1A1AA]">
+              <ListChecks className="h-3.5 w-3.5 text-[#FF6B00]" />
+              <span>Subtasks ({item.subtasks.length})</span>
+            </div>
+            <ul className="space-y-1.5">
+              {item.subtasks.map((subtask, idx) => (
+                <li
+                  key={`${subtask.title}-${idx}`}
+                  className="rounded-lg border border-[#27272A] bg-[#0F0F10] px-3 py-2 text-xs text-[#F4F4F5]"
+                >
+                  <span className="mr-2 font-mono text-[10px] text-[#A1A1AA]">
+                    {String(idx + 1).padStart(2, "0")}
+                  </span>
+                  {subtask.title}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
 
         {/* Structured Task Breakdown Preview (when present) */}
         {item.tasks_preview.length > 0 && (
