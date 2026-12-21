@@ -168,7 +168,7 @@ function AiTaskBreakdownForm({
     return (
       <form onSubmit={handleGenerate} className="space-y-4">
         <p className="text-xs leading-relaxed text-[#A1A1AA]">
-          Describe the task and Gemini will split it into 3–8 sequential,
+          Describe the task and Ai will split it into 3–8 sequential,
           actionable subtasks.
         </p>
 
