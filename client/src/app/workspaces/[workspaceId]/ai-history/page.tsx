@@ -60,7 +60,7 @@ export default function WorkspaceAiHistoryPage() {
       <div>
         <h1 className="text-xl font-semibold text-[#F4F4F5]">AI History</h1>
         <p className="mt-1 text-xs text-[#A1A1AA]">
-          Browse past Gemini prompts, drafts, and task breakdowns generated in{" "}
+          Browse past Ai prompts, drafts, and task breakdowns generated in{" "}
           <span className="font-medium text-[#F4F4F5]">{workspace.name}</span>.
         </p>
       </div>
