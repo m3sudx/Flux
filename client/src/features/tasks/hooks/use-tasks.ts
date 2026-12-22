@@ -2,20 +2,28 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
+  createSubtask,
   createTask,
+  deleteSubtask,
   deleteTask,
   getProjectTasks,
+  getTaskSubtasks,
+  updateSubtask,
   updateTask,
 } from "../api/tasks.api";
 import type {
+  CreateSubtaskDto,
   CreateTaskDto,
   Task,
+  TaskSubtask,
+  UpdateSubtaskDto,
   UpdateTaskDto,
 } from "../types/task.types";
 
 export const taskKeys = {
   all: (projectId: string) => ["tasks", projectId] as const,
   detail: (taskId: string) => ["task", taskId] as const,
+  subtasks: (taskId: string) => ["task", taskId, "subtasks"] as const,
 };
 
 export function useProjectTasks(projectId: string) {
@@ -132,6 +140,150 @@ export function useDeleteTask(projectId: string) {
     },
     onSettled: (_data, _error, taskId) => {
       queryClient.removeQueries({ queryKey: taskKeys.detail(taskId) });
+      queryClient.removeQueries({ queryKey: taskKeys.subtasks(taskId) });
+      queryClient.invalidateQueries({ queryKey: taskKeys.all(projectId) });
+    },
+  });
+}
+
+function syncTaskSubtaskCounts(
+  queryClient: ReturnType<typeof useQueryClient>,
+  projectId: string,
+  taskId: string,
+  subtasks: TaskSubtask[]
+) {
+  const total = subtasks.length;
+  const completed = subtasks.filter((s) => s.is_completed).length;
+
+  queryClient.setQueryData<Task[]>(taskKeys.all(projectId), (prev) => {
+    if (!prev) return prev;
+    return prev.map((task) =>
+      task.id === taskId
+        ? {
+            ...task,
+            subtask_count: total,
+            completed_subtask_count: completed,
+          }
+        : task
+    );
+  });
+}
+
+export function useTaskSubtasks(workspaceId: string, taskId: string) {
+  return useQuery({
+    queryKey: taskKeys.subtasks(taskId),
+    queryFn: () => getTaskSubtasks(workspaceId, taskId),
+    enabled: Boolean(workspaceId) && Boolean(taskId),
+  });
+}
+
+export function useCreateSubtask(
+  workspaceId: string,
+  projectId: string,
+  taskId: string
+) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (dto: CreateSubtaskDto) =>
+      createSubtask(workspaceId, taskId, dto),
+    onSuccess: (created) => {
+      const next = [
+        ...(queryClient.getQueryData<TaskSubtask[]>(
+          taskKeys.subtasks(taskId)
+        ) ?? []),
+        created,
+      ];
+      queryClient.setQueryData<TaskSubtask[]>(taskKeys.subtasks(taskId), next);
+      syncTaskSubtaskCounts(queryClient, projectId, taskId, next);
+      queryClient.invalidateQueries({ queryKey: taskKeys.subtasks(taskId) });
+      queryClient.invalidateQueries({ queryKey: taskKeys.all(projectId) });
+    },
+  });
+}
+
+export function useUpdateSubtask(
+  workspaceId: string,
+  projectId: string,
+  taskId: string
+) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({
+      subtaskId,
+      dto,
+    }: {
+      subtaskId: string;
+      dto: UpdateSubtaskDto;
+    }) => updateSubtask(workspaceId, taskId, subtaskId, dto),
+    onMutate: async ({ subtaskId, dto }) => {
+      await queryClient.cancelQueries({ queryKey: taskKeys.subtasks(taskId) });
+      const previous = queryClient.getQueryData<TaskSubtask[]>(
+        taskKeys.subtasks(taskId)
+      );
+
+      if (previous) {
+        const next = previous.map((subtask) =>
+          subtask.id === subtaskId ? { ...subtask, ...dto } : subtask
+        );
+        queryClient.setQueryData<TaskSubtask[]>(taskKeys.subtasks(taskId), next);
+        syncTaskSubtaskCounts(queryClient, projectId, taskId, next);
+      }
+
+      return { previous };
+    },
+    onError: (_err, _vars, context) => {
+      if (context?.previous) {
+        queryClient.setQueryData<TaskSubtask[]>(
+          taskKeys.subtasks(taskId),
+          context.previous
+        );
+        syncTaskSubtaskCounts(queryClient, projectId, taskId, context.previous);
+      }
+    },
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: taskKeys.subtasks(taskId) });
+      queryClient.invalidateQueries({ queryKey: taskKeys.all(projectId) });
+    },
+  });
+}
+
+export function useDeleteSubtask(
+  workspaceId: string,
+  projectId: string,
+  taskId: string
+) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (subtaskId: string) =>
+      deleteSubtask(workspaceId, taskId, subtaskId),
+    onMutate: async (subtaskId) => {
+      await queryClient.cancelQueries({ queryKey: taskKeys.subtasks(taskId) });
+      const previous = queryClient.getQueryData<TaskSubtask[]>(
+        taskKeys.subtasks(taskId)
+      );
+
+      if (previous) {
+        const next = previous.filter((subtask) => subtask.id !== subtaskId);
+        queryClient.setQueryData<TaskSubtask[]>(taskKeys.subtasks(taskId), next);
+        syncTaskSubtaskCounts(queryClient, projectId, taskId, next);
+      }
+
+      return { previous };
+    },
+    onError: (_err, _subtaskId, context) => {
+      if (context?.previous) {
+        queryClient.setQueryData<TaskSubtask[]>(
+          taskKeys.subtasks(taskId),
+          context.previous
+        );
+        syncTaskSubtaskCounts(queryClient, projectId, taskId, context.previous);
+      }
+    },
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: taskKeys.subtasks(taskId) });
       queryClient.invalidateQueries({ queryKey: taskKeys.all(projectId) });
     },
   });

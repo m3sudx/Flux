@@ -8,6 +8,7 @@ import {
   type Task,
   type TaskAssignee,
 } from "../types/task.types";
+import { TaskSubtaskBadge } from "./TaskSubtaskBadge";
 
 export function formatTaskDueDate(dueDate: string | null): string | null {
   if (!dueDate) return null;
@@ -120,21 +121,25 @@ export function TaskCard({
         )}
       </div>
 
-      {/* Footer: Due date + Assignee avatar */}
-      <div className="flex items-center justify-between pt-1">
-        {dueLabel ? (
-          <span
-            className={cn(
-              "inline-flex items-center gap-1 font-mono text-[11px] tabular-nums",
-              overdue ? "text-[#F43F5E]" : "text-[#A1A1AA]"
-            )}
-          >
-            <Calendar className="h-3 w-3 shrink-0" aria-hidden="true" />
-            <span>{dueLabel}</span>
-          </span>
-        ) : (
-          <span />
-        )}
+      {/* Footer: Due date / Subtask badge + Assignee avatar */}
+      <div className="flex items-center justify-between gap-2 pt-1">
+        <div className="flex min-w-0 items-center gap-2">
+          <TaskSubtaskBadge
+            completed={task.completed_subtask_count ?? 0}
+            total={task.subtask_count ?? 0}
+          />
+          {dueLabel && (
+            <span
+              className={cn(
+                "inline-flex items-center gap-1 font-mono text-[11px] tabular-nums",
+                overdue ? "text-[#F43F5E]" : "text-[#A1A1AA]"
+              )}
+            >
+              <Calendar className="h-3 w-3 shrink-0" aria-hidden="true" />
+              <span>{dueLabel}</span>
+            </span>
+          )}
+        </div>
 
         <div
           title={assigneeName}

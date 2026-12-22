@@ -14,6 +14,7 @@ import {
   type TaskStatus,
   type UpdateTaskDto,
 } from "../types/task.types";
+import { TaskSubtasksSection } from "./TaskSubtasksSection";
 
 interface TaskDetailDrawerProps {
   task: Task | null;
@@ -352,6 +353,9 @@ export function TaskDetailDrawer({
               />
             </div>
           </div>
+
+          {/* Subtasks Checklist Section */}
+          <TaskSubtasksSection task={task} projectId={projectId} />
 
           {/* Dedicated Extensible Comments Mount Slot */}
           <section

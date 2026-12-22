@@ -1,10 +1,13 @@
 import { apiClient } from "@/lib/api-client";
 import type {
+  CreateSubtaskDto,
   CreateTaskDto,
   Task,
   TaskAssignee,
   TaskPriority,
   TaskStatus,
+  TaskSubtask,
+  UpdateSubtaskDto,
   UpdateTaskDto,
 } from "../types/task.types";
 
@@ -89,6 +92,12 @@ function normalizeTask(input: unknown): Task {
       raw.updated_at ?? raw.created_at ?? new Date().toISOString()
     ),
     assignee,
+    subtask_count:
+      typeof raw.subtask_count === "number" ? raw.subtask_count : undefined,
+    completed_subtask_count:
+      typeof raw.completed_subtask_count === "number"
+        ? raw.completed_subtask_count
+        : undefined,
   };
 }
 
@@ -205,4 +214,72 @@ export async function updateTask(
 
 export async function deleteTask(taskId: string): Promise<void> {
   await apiClient.delete<void>(`/tasks/${taskId}`);
+}
+
+function normalizeSubtask(input: unknown): TaskSubtask {
+  const raw = (input ?? {}) as Record<string, unknown>;
+  return {
+    id: String(raw.id ?? ""),
+    task_id: String(raw.task_id ?? ""),
+    title: String(raw.title ?? ""),
+    is_completed: Boolean(raw.is_completed),
+    position: typeof raw.position === "number" ? raw.position : 0,
+    created_at: String(raw.created_at ?? new Date().toISOString()),
+  };
+}
+
+export async function getTaskSubtasks(
+  workspaceId: string,
+  taskId: string
+): Promise<TaskSubtask[]> {
+  const payload = await apiClient.get<TaskSubtask[]>(
+    `/workspaces/${workspaceId}/tasks/${taskId}/subtasks`
+  );
+  return Array.isArray(payload) ? payload.map(normalizeSubtask) : [];
+}
+
+export async function createSubtask(
+  workspaceId: string,
+  taskId: string,
+  dto: CreateSubtaskDto
+): Promise<TaskSubtask> {
+  const body: CreateSubtaskDto = {
+    title: dto.title.trim(),
+    ...(dto.position !== undefined ? { position: dto.position } : {}),
+  };
+  const created = await apiClient.post<unknown>(
+    `/workspaces/${workspaceId}/tasks/${taskId}/subtasks`,
+    body
+  );
+  return normalizeSubtask(created);
+}
+
+export async function updateSubtask(
+  workspaceId: string,
+  taskId: string,
+  subtaskId: string,
+  dto: UpdateSubtaskDto
+): Promise<TaskSubtask> {
+  const body: UpdateSubtaskDto = {
+    ...(dto.title !== undefined ? { title: dto.title.trim() } : {}),
+    ...(dto.is_completed !== undefined
+      ? { is_completed: dto.is_completed }
+      : {}),
+    ...(dto.position !== undefined ? { position: dto.position } : {}),
+  };
+  const updated = await apiClient.patch<unknown>(
+    `/workspaces/${workspaceId}/tasks/${taskId}/subtasks/${subtaskId}`,
+    body
+  );
+  return normalizeSubtask(updated);
+}
+
+export async function deleteSubtask(
+  workspaceId: string,
+  taskId: string,
+  subtaskId: string
+): Promise<void> {
+  await apiClient.delete<void>(
+    `/workspaces/${workspaceId}/tasks/${taskId}/subtasks/${subtaskId}`
+  );
 }
