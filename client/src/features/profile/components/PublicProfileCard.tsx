@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { CheckCircle2, AlertCircle, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
+import { createClient } from "@/lib/supabase/client";
 import {
   useProfile,
   useUpdateProfile,
@@ -13,6 +14,7 @@ import type { UserProfile } from "../types/profile.types";
 const MAX_BIO_LENGTH = 280;
 const ALLOWED_AVATAR_TYPES = new Set(["image/png", "image/jpeg"]);
 const MAX_AVATAR_BYTES = 2 * 1024 * 1024;
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 function getInitials(fullName: string, email: string): string {
   const source = fullName.trim() || email.split("@")[0] || "U";
@@ -33,6 +35,14 @@ function PublicProfileForm({ profile }: { profile: UserProfile }) {
   const [avatarUrl, setAvatarUrl] = useState<string | null>(profile.avatar_url);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{
+    type: "success" | "error";
+    message: string;
+  } | null>(null);
+
+  const [isEmailEditorOpen, setIsEmailEditorOpen] = useState(false);
+  const [newEmail, setNewEmail] = useState("");
+  const [isChangingEmail, setIsChangingEmail] = useState(false);
+  const [emailFeedback, setEmailFeedback] = useState<{
     type: "success" | "error";
     message: string;
   } | null>(null);
@@ -133,6 +143,67 @@ function PublicProfileForm({ profile }: { profile: UserProfile }) {
         message:
           err instanceof Error ? err.message : "Unable to save profile changes.",
       });
+    }
+  };
+
+  const handleCancelEmailChange = () => {
+    setIsEmailEditorOpen(false);
+    setNewEmail("");
+    setEmailFeedback(null);
+  };
+
+  const handleRequestEmailChange = async () => {
+    setEmailFeedback(null);
+    const trimmedEmail = newEmail.trim().toLowerCase();
+
+    if (!trimmedEmail || !EMAIL_REGEX.test(trimmedEmail)) {
+      setEmailFeedback({
+        type: "error",
+        message: "Please enter a valid email address.",
+      });
+      return;
+    }
+
+    if (trimmedEmail === profile.email.trim().toLowerCase()) {
+      setEmailFeedback({
+        type: "error",
+        message: "New email address must be different from your current email.",
+      });
+      return;
+    }
+
+    setIsChangingEmail(true);
+    try {
+      const supabase = createClient();
+      const callbackUrl = new URL("/auth/callback", window.location.origin);
+      callbackUrl.searchParams.set("next", "/settings/profile");
+
+      const { error } = await supabase.auth.updateUser(
+        { email: trimmedEmail },
+        { emailRedirectTo: callbackUrl.toString() }
+      );
+
+      if (error) {
+        setEmailFeedback({
+          type: "error",
+          message: error.message,
+        });
+        return;
+      }
+
+      setEmailFeedback({
+        type: "success",
+        message:
+          "Verification email sent. Check your inbox to confirm your new email address.",
+      });
+      setNewEmail("");
+    } catch {
+      setEmailFeedback({
+        type: "error",
+        message: "Unable to send verification email. Please try again.",
+      });
+    } finally {
+      setIsChangingEmail(false);
     }
   };
 
@@ -257,12 +328,26 @@ function PublicProfileForm({ profile }: { profile: UserProfile }) {
         </div>
 
         <div className="flex flex-col gap-1.5">
-          <label
-            htmlFor="profile-email"
-            className="text-[12px] font-medium leading-[16px] text-[#F4F4F5]"
-          >
-            Email Address
-          </label>
+          <div className="flex items-center justify-between gap-2">
+            <label
+              htmlFor="profile-email"
+              className="text-[12px] font-medium leading-[16px] text-[#F4F4F5]"
+            >
+              Email Address
+            </label>
+            {!isEmailEditorOpen && (
+              <button
+                type="button"
+                onClick={() => {
+                  setIsEmailEditorOpen(true);
+                  setEmailFeedback(null);
+                }}
+                className="text-[12px] font-medium text-[#FF6B00] transition-opacity hover:opacity-90 cursor-pointer"
+              >
+                Change email
+              </button>
+            )}
+          </div>
           <div className="relative flex items-center">
             <input
               id="profile-email"
@@ -276,6 +361,77 @@ function PublicProfileForm({ profile }: { profile: UserProfile }) {
               Managed by Auth
             </span>
           </div>
+
+          {isEmailEditorOpen && (
+            <div className="mt-2 flex flex-col gap-3 rounded-lg border border-[#27272A] bg-[#0F0F10] p-3.5">
+              <div className="flex flex-col gap-1">
+                <label
+                  htmlFor="profile-new-email"
+                  className="text-[12px] font-medium text-[#F4F4F5]"
+                >
+                  New Email Address
+                </label>
+                <p className="text-[11px] text-[#A1A1AA]">
+                  We&apos;ll send a verification link to confirm this change.
+                </p>
+              </div>
+
+              {emailFeedback && (
+                <div
+                  role={emailFeedback.type === "error" ? "alert" : "status"}
+                  className={
+                    emailFeedback.type === "success"
+                      ? "flex items-center gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-300"
+                      : "flex items-center gap-2 rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-300"
+                  }
+                >
+                  {emailFeedback.type === "success" ? (
+                    <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  ) : (
+                    <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  )}
+                  <span>{emailFeedback.message}</span>
+                </div>
+              )}
+
+              <input
+                id="profile-new-email"
+                type="email"
+                value={newEmail}
+                onChange={(e) => setNewEmail(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    handleRequestEmailChange();
+                  }
+                }}
+                placeholder="new-email@company.com"
+                autoComplete="email"
+                className="w-full rounded-lg border border-[#27272A] bg-[#161618] px-3 py-2 text-[13px] leading-[18px] text-[#F4F4F5] placeholder:text-[#A1A1AA]/60 transition-colors focus:border-[#FF6B00] focus:outline-none focus:ring-2 focus:ring-[#FF6B00]/20"
+              />
+
+              <div className="flex items-center justify-end gap-2">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={handleCancelEmailChange}
+                  disabled={isChangingEmail}
+                >
+                  Cancel
+                </Button>
+                <Button
+                  type="button"
+                  variant="primary"
+                  size="sm"
+                  isLoading={isChangingEmail}
+                  onClick={handleRequestEmailChange}
+                >
+                  Send Verification
+                </Button>
+              </div>
+            </div>
+          )}
         </div>
 
         <div className="flex justify-end pt-1">
