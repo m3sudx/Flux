@@ -1,8 +1,9 @@
 "use client";
 
 import { useMemo, useState, type ReactNode } from "react";
-import { useWorkspace } from "@/features/workspaces/hooks/use-workspace-context";
+import { TaskCommentsSection } from "@/features/comments/components/TaskCommentsSection";
 import { useWorkspaceMembers } from "@/features/members/hooks/use-members";
+import { useWorkspace } from "@/features/workspaces/hooks/use-workspace-context";
 import { useProjectTasks, useUpdateTask } from "../hooks/use-tasks";
 import type {
   Task,
@@ -22,6 +23,7 @@ interface ProjectTasksWorkspaceProps {
   activeView?: TaskViewMode;
   onViewChange?: (view: TaskViewMode) => void;
   commentsSlot?: (task: Task) => ReactNode;
+  currentUserId?: string | null;
 }
 
 const DEFAULT_FILTERS: TaskFilters = {
@@ -35,6 +37,7 @@ export function ProjectTasksWorkspace({
   activeView: controlledView,
   onViewChange: controlledOnViewChange,
   commentsSlot,
+  currentUserId = null,
 }: ProjectTasksWorkspaceProps) {
   const { workspace, role } = useWorkspace();
   const canWrite = role !== "viewer";
@@ -178,7 +181,18 @@ export function ProjectTasksWorkspace({
         task={selectedTask}
         projectId={projectId}
         onClose={() => setSelectedTaskId(null)}
-        commentsSlot={selectedTask ? commentsSlot?.(selectedTask) : undefined}
+        commentsSlot={
+          selectedTask
+            ? commentsSlot
+              ? commentsSlot(selectedTask)
+              : (
+                <TaskCommentsSection
+                  taskId={selectedTask.id}
+                  currentUserId={currentUserId}
+                />
+              )
+            : undefined
+        }
       />
     </div>
   );

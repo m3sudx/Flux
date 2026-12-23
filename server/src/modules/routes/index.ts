@@ -4,11 +4,13 @@ import { subtasksRouter } from "../subtasks/subtasks.routes";
 import { workspacesRouter ,invitationsRouter} from "../workspaces/workspaces.routes";
 import { aiRouter } from "../ai/ai.routes";
 import { projectsRouter, workspaceProjectsRouter } from "../projects/projects.routes";
+import { commentsRouter } from "../comments/comments.routes";
 
 const router = Router();
 
 router.use("/workspaces",workspacesRouter);
 router.use("/workspaces", workspaceProjectsRouter);
+router.use("/workspaces/:workspaceId/tasks/:taskId",commentsRouter)
 router.use("/invitations",invitationsRouter);
 router.use("/projects",projectsRouter)
 router.use("/projects/:projectId/tasks", projectTasksRouter);

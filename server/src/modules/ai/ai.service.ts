@@ -223,7 +223,7 @@ export const aiService = {
         contents: promptText,
         config: {
           systemInstruction:
-            "You are a senior technical lead. Break the given task down into 3 to 8 small, sequential, actionable subtasks. Each subtask title must start with a clear action verb and include a realistic time estimate in minutes.",
+            "You are a senior technical lead. Break the given task down into 3 to 8 small, sequential, actionable subtasks. Each subtask title must start with a clear action verb.",
           responseMimeType: "application/json",
           responseSchema: {
             type: Type.OBJECT,
