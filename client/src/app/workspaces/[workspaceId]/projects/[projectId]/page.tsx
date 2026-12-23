@@ -2,16 +2,14 @@
 
 import { use, useState } from "react";
 import Link from "next/link";
-import { Loader2, Sparkles } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
-import { AiTaskBreakdownModal } from "@/features/ai/components/AiTaskBreakdownModal";
 import {
   ProjectHeader,
   type ProjectViewMode,
 } from "@/features/projects/components/ProjectHeader";
 import { useProjectDetail } from "@/features/projects/hooks/use-projects";
 import { ProjectTasksWorkspace } from "@/features/tasks/components/ProjectTasksWorkspace";
-import { useWorkspace } from "@/features/workspaces/hooks/use-workspace-context";
 
 interface ProjectDetailPageProps {
   params: Promise<{ workspaceId: string; projectId: string }>;
@@ -19,10 +17,8 @@ interface ProjectDetailPageProps {
 
 export default function ProjectDetailPage({ params }: ProjectDetailPageProps) {
   const { workspaceId, projectId } = use(params);
-  const { role } = useWorkspace();
   const { data: project, isLoading, isError } = useProjectDetail(projectId);
   const [activeView, setActiveView] = useState<ProjectViewMode>("board");
-  const [isBreakdownOpen, setIsBreakdownOpen] = useState(false);
 
   if (isLoading) {
     return (
@@ -59,37 +55,13 @@ export default function ProjectDetailPage({ params }: ProjectDetailPageProps) {
         onViewChange={setActiveView}
       />
 
-      <section className="mx-auto w-full max-w-[1280px] flex-1 space-y-4 p-6 lg:p-8">
-        {role !== "viewer" && (
-          <div className="flex items-center justify-end">
-            <Button
-              type="button"
-              variant="secondary"
-              size="sm"
-              onClick={() => setIsBreakdownOpen(true)}
-            >
-              <Sparkles
-                className="mr-1.5 h-3.5 w-3.5 text-[#FF6B00]"
-                aria-hidden="true"
-              />
-              AI Breakdown
-            </Button>
-          </div>
-        )}
-
+      <section className="mx-auto w-full max-w-[1280px] flex-1 p-6 lg:p-8">
         <ProjectTasksWorkspace
           projectId={projectId}
           activeView={activeView}
           onViewChange={setActiveView}
         />
       </section>
-
-      <AiTaskBreakdownModal
-        isOpen={isBreakdownOpen}
-        onClose={() => setIsBreakdownOpen(false)}
-        workspaceId={workspaceId}
-        projectId={projectId}
-      />
     </div>
   );
 }
