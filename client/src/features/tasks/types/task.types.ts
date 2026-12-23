@@ -24,6 +24,28 @@ export interface Task {
   created_at: string;
   updated_at: string;
   assignee: TaskAssignee | null;
+  subtask_count?: number;
+  completed_subtask_count?: number;
+}
+
+export interface TaskSubtask {
+  id: string;
+  task_id: string;
+  title: string;
+  is_completed: boolean;
+  position: number;
+  created_at: string;
+}
+
+export interface CreateSubtaskDto {
+  title: string;
+  position?: number;
+}
+
+export interface UpdateSubtaskDto {
+  title?: string;
+  is_completed?: boolean;
+  position?: number;
 }
 
 export interface CreateTaskDto {

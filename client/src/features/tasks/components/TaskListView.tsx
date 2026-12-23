@@ -12,6 +12,7 @@ import {
   getAssigneeName,
   isTaskOverdue,
 } from "./TaskCard";
+import { TaskSubtaskBadge } from "./TaskSubtaskBadge";
 
 interface TaskListViewProps {
   tasks: Task[];
@@ -101,6 +102,10 @@ export function TaskListView({ tasks, onSelectTask }: TaskListViewProps) {
                       <span className="font-medium text-[14px] text-[#F4F4F5]">
                         {task.title}
                       </span>
+                      <TaskSubtaskBadge
+                        completed={task.completed_subtask_count ?? 0}
+                        total={task.subtask_count ?? 0}
+                      />
                     </div>
                   </td>
 
