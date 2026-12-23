@@ -4,6 +4,8 @@ import { use, useState } from "react";
 import Link from "next/link";
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
+// Replace with the actual auth hook path used by your sidebar footer
+import { useAuth } from "@/features/auth/hooks/use-auth";
 import {
   ProjectHeader,
   type ProjectViewMode,
@@ -17,6 +19,7 @@ interface ProjectDetailPageProps {
 
 export default function ProjectDetailPage({ params }: ProjectDetailPageProps) {
   const { workspaceId, projectId } = use(params);
+  const { user } = useAuth();
   const { data: project, isLoading, isError } = useProjectDetail(projectId);
   const [activeView, setActiveView] = useState<ProjectViewMode>("board");
 
@@ -60,6 +63,7 @@ export default function ProjectDetailPage({ params }: ProjectDetailPageProps) {
           projectId={projectId}
           activeView={activeView}
           onViewChange={setActiveView}
+          currentUserId={user?.id ?? null}
         />
       </section>
     </div>

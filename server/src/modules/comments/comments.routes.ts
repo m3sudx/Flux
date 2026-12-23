@@ -13,25 +13,26 @@ export const commentsRouter = Router({ mergeParams: true });
 
 commentsRouter.use(requireAuth);
 commentsRouter.post(
-  "/",
+  "/comments",
   validate(createCommentSchema),
   commentsController.createComment
 );
 
 commentsRouter.get(
-  "/",
+  "/comments",
   validate(listCommentsSchema),
   commentsController.listComments
 );
 
+
 commentsRouter.patch(
-  "/:commentId",
+  "/comments/:commentId",
   validate(updateCommentSchema),
   commentsController.updateComment
 );
 
 commentsRouter.delete(
-  "/:commentId",
+  "/comments/:commentId",
   validate(deleteCommentSchema),
   commentsController.deleteComment
 );
