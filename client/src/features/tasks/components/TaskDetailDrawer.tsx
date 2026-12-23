@@ -51,15 +51,16 @@ export function TaskDetailDrawer({
   const [description, setDescription] = useState(task?.description ?? "");
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [isBreakdownOpen, setIsBreakdownOpen] = useState(false);
 
   useEffect(() => {
-    if (!task) return;
+    if (!task || isBreakdownOpen) return;
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [task, onClose]);
+  }, [task, isBreakdownOpen, onClose]);
 
   if (!task) return null;
 
@@ -355,7 +356,11 @@ export function TaskDetailDrawer({
           </div>
 
           {/* Subtasks Checklist Section */}
-          <TaskSubtasksSection task={task} projectId={projectId} />
+          <TaskSubtasksSection
+            task={task}
+            projectId={projectId}
+            onBreakdownOpenChange={setIsBreakdownOpen}
+          />
 
           {/* Dedicated Extensible Comments Mount Slot */}
           <section

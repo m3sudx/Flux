@@ -13,7 +13,6 @@ import {
   ArrowLeft,
   Check,
   ChevronDown,
-  Copy,
   Link2,
   Loader2,
   Plus,
@@ -36,7 +35,10 @@ interface AiTaskBreakdownModalProps {
   taskId?: string;
   initialTitle?: string;
   initialDescription?: string;
-  onApplySubtasks?: (subtasks: AiSubtask[]) => Promise<void> | void;
+  onApplySubtasks?: (
+    subtasks: AiSubtask[],
+    targetTaskId: string | null
+  ) => Promise<void> | void;
   applyButtonLabel?: string;
 }
 
@@ -76,7 +78,6 @@ function AiTaskBreakdownForm({
   const [tokensUsed, setTokensUsed] = useState<number | null>(null);
   const [validationError, setValidationError] = useState<string | null>(null);
   const [isApplying, setIsApplying] = useState(false);
-  const [copiedFormat, setCopiedFormat] = useState<"markdown" | null>(null);
 
   const dropdownRef = useRef<HTMLDivElement>(null);
   const breakdownMutation = useBreakdownTask(workspaceId);
@@ -137,7 +138,6 @@ function AiTaskBreakdownForm({
     setIsDropdownOpen(true);
     setActiveIndex(-1);
 
-    // Clear link if the user edits away from the selected task's title
     if (selectedTaskId) {
       setSelectedTaskId(null);
     }
@@ -245,18 +245,6 @@ function AiTaskBreakdownForm({
     ]);
   }
 
-  async function handleCopyMarkdown() {
-    if (selectedSubtasks.length === 0) return;
-
-    const markdown = selectedSubtasks
-      .map((item) => `- [ ] ${item.title.trim()}`)
-      .join("\n");
-
-    await navigator.clipboard.writeText(markdown);
-    setCopiedFormat("markdown");
-    setTimeout(() => setCopiedFormat(null), 2000);
-  }
-
   async function handleApply() {
     if (!onApplySubtasks || selectedSubtasks.length === 0) return;
 
@@ -267,7 +255,8 @@ function AiTaskBreakdownForm({
         selectedSubtasks.map(({ title: t, estimated_minutes }) => ({
           title: t.trim(),
           estimated_minutes,
-        }))
+        })),
+        selectedTaskId
       );
       onClose();
     } catch (err) {
@@ -567,22 +556,12 @@ function AiTaskBreakdownForm({
         <div className="flex items-center gap-2">
           <Button
             type="button"
-            variant="secondary"
+            variant="ghost"
             size="sm"
-            onClick={handleCopyMarkdown}
-            disabled={selectedSubtasks.length === 0 || isApplying}
+            onClick={onClose}
+            disabled={isApplying}
           >
-            {copiedFormat === "markdown" ? (
-              <>
-                <Check className="mr-1.5 h-3.5 w-3.5 text-emerald-400" />
-                Copied
-              </>
-            ) : (
-              <>
-                <Copy className="mr-1.5 h-3.5 w-3.5" />
-                Copy Checklist
-              </>
-            )}
+            Cancel
           </Button>
 
           {onApplySubtasks ? (

@@ -1,8 +1,10 @@
 "use client";
 
-import { useState, type KeyboardEvent } from "react";
-import { Check, ListChecks, Plus, Trash2 } from "lucide-react";
+import { useEffect, useState, type KeyboardEvent } from "react";
+import { Check, ListChecks, Plus, Sparkles, Trash2 } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { AiTaskBreakdownModal } from "@/features/ai/components/AiTaskBreakdownModal";
+import type { AiSubtask } from "@/features/ai/types/ai.types";
 import { useWorkspace } from "@/features/workspaces/hooks/use-workspace-context";
 import {
   useCreateSubtask,
@@ -15,11 +17,13 @@ import type { Task, TaskSubtask } from "../types/task.types";
 interface TaskSubtasksSectionProps {
   task: Task;
   projectId: string;
+  onBreakdownOpenChange?: (open: boolean) => void;
 }
 
 export function TaskSubtasksSection({
   task,
   projectId,
+  onBreakdownOpenChange,
 }: TaskSubtasksSectionProps) {
   const { workspace, role } = useWorkspace();
   const canWrite = role !== "viewer";
@@ -37,6 +41,18 @@ export function TaskSubtasksSection({
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editingTitle, setEditingTitle] = useState("");
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [isBreakdownOpen, setIsBreakdownOpen] = useState(false);
+
+  const setBreakdownOpen = (open: boolean) => {
+    setIsBreakdownOpen(open);
+    onBreakdownOpenChange?.(open);
+  };
+
+  useEffect(() => {
+    return () => {
+      onBreakdownOpenChange?.(false);
+    };
+  }, [onBreakdownOpenChange]);
 
   const total = subtasks.length;
   const completed = subtasks.filter((s) => s.is_completed).length;
@@ -81,6 +97,30 @@ export function TaskSubtasksSection({
       setErrorMessage(
         err instanceof Error ? err.message : "Failed to add subtask."
       );
+    }
+  };
+
+  const handleApplyAiSubtasks = async (aiSubtasks: AiSubtask[]) => {
+    if (!canWrite) return;
+
+    const titles = aiSubtasks
+      .map((item) => item.title.trim())
+      .filter((t) => t.length > 0);
+
+    if (titles.length === 0) return;
+
+    setErrorMessage(null);
+    let nextPosition =
+      subtasks.reduce((max, s) => (s.position > max ? s.position : max), -1) +
+      1;
+
+    // Sequential inserts keep Gemini's step order intact
+    for (const title of titles) {
+      await createMutation.mutateAsync({
+        title,
+        position: nextPosition,
+      });
+      nextPosition += 1;
     }
   };
 
@@ -175,6 +215,17 @@ export function TaskSubtasksSection({
             {completed}/{total}
           </span>
         </div>
+
+        {canWrite && (
+          <button
+            type="button"
+            onClick={() => setBreakdownOpen(true)}
+            className="inline-flex h-7 items-center gap-1.5 rounded-md border border-[#27272A] bg-[#1E1E22] px-2.5 text-[11px] font-medium text-[#F4F4F5] transition-colors hover:border-[#FF6B00]/40 hover:bg-[#FF6B00]/10 cursor-pointer"
+          >
+            <Sparkles className="h-3 w-3 text-[#FF6B00]" aria-hidden="true" />
+            <span>AI Breakdown</span>
+          </button>
+        )}
       </div>
 
       {/* Progress Bar */}
@@ -223,8 +274,22 @@ export function TaskSubtasksSection({
         </div>
       ) : total === 0 && !isAdding ? (
         <div className="rounded-lg border border-dashed border-[#27272A] bg-[#0F0F10]/50 px-4 py-4 text-center text-xs text-[#A1A1AA]">
-          No subtasks yet.
-          {canWrite && " Break this task down into checkable steps below."}
+          <p>
+            No subtasks yet.
+            {canWrite && " Break this task down into checkable steps."}
+          </p>
+          {canWrite && (
+            <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
+              <button
+                type="button"
+                onClick={() => setBreakdownOpen(true)}
+                className="inline-flex h-7 items-center gap-1.5 rounded-md border border-[#FF6B00]/30 bg-[#FF6B00]/10 px-2.5 text-[11px] font-medium text-[#FF6B00] transition-colors hover:bg-[#FF6B00]/20 cursor-pointer"
+              >
+                <Sparkles className="h-3 w-3" aria-hidden="true" />
+                <span>Generate with AI</span>
+              </button>
+            </div>
+          )}
         </div>
       ) : (
         <div className="flex flex-col gap-2">
@@ -339,6 +404,20 @@ export function TaskSubtasksSection({
             <span>Add subtask</span>
           </button>
         ))}
+
+      {/* Task-Linked AI Breakdown Modal */}
+      {canWrite && (
+        <AiTaskBreakdownModal
+          isOpen={isBreakdownOpen}
+          onClose={() => setBreakdownOpen(false)}
+          workspaceId={workspace.id}
+          projectId={projectId}
+          taskId={task.id}
+          initialTitle={task.title}
+          initialDescription={task.description ?? ""}
+          onApplySubtasks={handleApplyAiSubtasks}
+        />
+      )}
     </section>
   );
 }
