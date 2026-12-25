@@ -27,6 +27,11 @@ export function useUpdateProfile() {
     onSuccess: (updated) => {
       queryClient.setQueryData<UserProfile>(profileKeys.me, updated);
       queryClient.invalidateQueries({ queryKey: profileKeys.me });
+      // Refresh cached member/activity lists that embed user avatars & names
+      queryClient.invalidateQueries({ queryKey: ["workspaces"] });
+      queryClient.invalidateQueries({ queryKey: ["tasks"] });
+      queryClient.invalidateQueries({ queryKey: ["comments"] });
+      queryClient.invalidateQueries({ queryKey: ["ai-history"] });
     },
   });
 }

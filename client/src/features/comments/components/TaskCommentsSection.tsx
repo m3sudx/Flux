@@ -61,11 +61,20 @@ export function TaskCommentsSection({
 
   const comments: TaskComment[] = useMemo(() => {
     return rawComments.map((comment) => {
-      if (comment.author.full_name || comment.author.email) {
-        return comment;
-      }
       const fallback = memberMap.get(comment.user_id);
-      return fallback ? { ...comment, author: fallback } : comment;
+      if (!fallback) return comment;
+      if (comment.author.full_name || comment.author.email) {
+        return comment.author.avatar_url
+          ? comment
+          : {
+              ...comment,
+              author: {
+                ...comment.author,
+                avatar_url: fallback.avatar_url,
+              },
+            };
+      }
+      return { ...comment, author: fallback };
     });
   }, [rawComments, memberMap]);
 

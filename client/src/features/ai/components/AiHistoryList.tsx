@@ -10,6 +10,7 @@ import {
   RotateCcw,
   Sparkles,
 } from "lucide-react";
+import { Avatar } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/Button";
 import type { AiGenerationType, AiHistoryItem } from "../types/ai.types";
 
@@ -22,15 +23,6 @@ interface AiHistoryListProps {
   onRetry: () => void;
   onResetFilters: () => void;
   onSelectItem: (item: AiHistoryItem) => void;
-}
-
-function getInitials(name: string | null, email: string): string {
-  const source = (name || email.split("@")[0] || "U").trim();
-  const parts = source.split(/\s+/);
-  if (parts.length >= 2) {
-    return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
-  }
-  return source.slice(0, 2).toUpperCase();
 }
 
 function formatRelativeTime(isoDate: string): string {
@@ -246,18 +238,13 @@ export function AiHistoryList({
 
               <div className="flex items-center gap-2.5">
                 <div className="flex items-center gap-1.5">
-                  {item.actor.avatar_url ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={item.actor.avatar_url}
-                      alt={actorName}
-                      className="h-5 w-5 rounded-full border border-[#27272A] object-cover"
-                    />
-                  ) : (
-                    <div className="flex h-5 w-5 items-center justify-center rounded-full border border-[#27272A] bg-[#1C1C1F] text-[9px] font-semibold text-[#F4F4F5]">
-                      {getInitials(item.actor.full_name, item.actor.email)}
-                    </div>
-                  )}
+                  <Avatar
+                    src={item.actor.avatar_url}
+                    name={item.actor.full_name}
+                    email={item.actor.email}
+                    alt={actorName}
+                    size="xs"
+                  />
                   <span className="text-xs text-[#A1A1AA]">{actorName}</span>
                 </div>
 

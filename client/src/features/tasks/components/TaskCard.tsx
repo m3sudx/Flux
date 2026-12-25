@@ -2,6 +2,7 @@
 
 import type { DragEvent } from "react";
 import { Calendar, GripVertical } from "lucide-react";
+import { Avatar } from "@/components/ui/Avatar";
 import { cn } from "@/lib/cn";
 import {
   TASK_PRIORITY_META,
@@ -141,12 +142,15 @@ export function TaskCard({
           )}
         </div>
 
-        <div
+        <Avatar
+          src={task.assignee?.avatar_url}
+          name={task.assignee?.full_name}
+          email={task.assignee?.email}
           title={assigneeName}
-          className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-[#27272A] bg-[#1E1E22] text-[10px] font-medium text-[#F4F4F5]"
-        >
-          {assigneeInitials}
-        </div>
+          fallbackText={task.assignee ? undefined : assigneeInitials}
+          size="sm"
+          className="bg-[#1E1E22]"
+        />
       </div>
     </article>
   );

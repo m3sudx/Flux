@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import { Trash2, X } from "lucide-react";
+import { Avatar } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/Button";
 import { cn } from "@/lib/cn";
 import { useWorkspace } from "@/features/workspaces/hooks/use-workspace-context";
@@ -307,12 +308,22 @@ export function TaskDetailDrawer({
             </div>
 
             <div className="flex flex-col gap-1.5">
-              <label
-                htmlFor="drawer-assignee-select"
-                className="text-xs font-medium text-[#A1A1AA]"
-              >
-                Assignee
-              </label>
+              <div className="flex items-center justify-between gap-2">
+                <label
+                  htmlFor="drawer-assignee-select"
+                  className="text-xs font-medium text-[#A1A1AA]"
+                >
+                  Assignee
+                </label>
+                {task.assignee && (
+                  <Avatar
+                    src={task.assignee.avatar_url}
+                    name={task.assignee.full_name}
+                    email={task.assignee.email}
+                    size="xs"
+                  />
+                )}
+              </div>
               <select
                 id="drawer-assignee-select"
                 value={task.assignee_id ?? ""}
