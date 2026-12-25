@@ -9,7 +9,7 @@ export const aiRouter = Router({ mergeParams: true });
 aiRouter.use(requireAuth);
 
 aiRouter.post(
-  "/draft-task",
+  "/ai/draft",
   validate(draftTaskSchema),
   aiController.draftTask
 );
