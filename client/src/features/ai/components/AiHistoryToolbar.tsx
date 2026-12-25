@@ -15,7 +15,7 @@ interface AiHistoryToolbarProps {
 const FILTER_TABS: { value: AiHistoryTypeFilter; label: string }[] = [
   { value: "all", label: "All" },
   { value: "breakdown", label: "Breakdown" },
-  { value: "draft", label: "Draft" },
+  { value: "draft_task", label: "Draft" },
 ];
 
 export function AiHistoryToolbar({
