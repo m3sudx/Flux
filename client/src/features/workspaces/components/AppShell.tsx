@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -11,8 +11,9 @@ import {
   SlidersHorizontal,
   X,
 } from "lucide-react";
+import { Avatar } from "@/components/ui/Avatar";
 import { cn } from "@/lib/cn";
-import { createClient } from "@/lib/supabase/client";
+import { useProfile } from "@/features/profile/hooks/use-profile";
 import { useWorkspace } from "../hooks/use-workspace-context";
 import { WorkspaceSwitcher } from "./WorkspaceSwitcher";
 
@@ -21,50 +22,20 @@ interface AppShellProps {
   children: ReactNode;
 }
 
-interface SidebarUser {
-  name: string;
-  email: string;
-  initials: string;
-}
-
-function getInitials(name: string, email: string): string {
-  const source = name.trim() || email.split("@")[0] || "U";
-  const parts = source.split(/\s+/);
-  if (parts.length >= 2) {
-    return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
-  }
-  return source.slice(0, 2).toUpperCase();
-}
-
 export function AppShell({ projectsSlot, children }: AppShellProps) {
   const pathname = usePathname();
   const { workspace } = useWorkspace();
 
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [currentUser, setCurrentUser] = useState<SidebarUser>({
-    name: "Flux Member",
-    email: "",
-    initials: "FM",
-  });
+  const { data: profile } = useProfile();
 
-  useEffect(() => {
-    const supabase = createClient();
-    supabase.auth.getUser().then(({ data: { user } }) => {
-      if (!user) return;
-      const email = user.email ?? "";
-      const fullName =
-        (user.user_metadata?.full_name as string | undefined) ||
-        email.split("@")[0] ||
-        "Flux Member";
-
-      setCurrentUser({
-        name: fullName,
-        email,
-        initials: getInitials(fullName, email),
-      });
-    });
-  }, []);
+  const currentUserEmail = profile?.email ?? "";
+  const currentUserName =
+    profile?.full_name?.trim() ||
+    currentUserEmail.split("@")[0] ||
+    "Flux Member";
+  const currentUserAvatarUrl = profile?.avatar_url ?? null;
 
   const navItems = [
     {
@@ -147,16 +118,19 @@ export function AppShell({ projectsSlot, children }: AppShellProps) {
           onClick={() => setMobileOpen(false)}
           className="flex items-center gap-2.5 rounded-lg p-2 transition-colors hover:bg-elevated"
         >
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-border bg-elevated font-mono text-xs font-semibold text-ink">
-            {currentUser.initials}
-          </div>
+          <Avatar
+            src={currentUserAvatarUrl}
+            name={currentUserName}
+            email={currentUserEmail}
+            size="md"
+          />
           <div className="min-w-0 flex-1">
             <p className="truncate text-xs font-medium text-ink">
-              {currentUser.name}
+              {currentUserName}
             </p>
-            {currentUser.email && (
+            {currentUserEmail && (
               <p className="truncate text-[11px] text-muted">
-                {currentUser.email}
+                {currentUserEmail}
               </p>
             )}
           </div>

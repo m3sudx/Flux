@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { CheckCircle2, AlertCircle, Loader2 } from "lucide-react";
+import { Avatar } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/Button";
 import { createClient } from "@/lib/supabase/client";
 import {
@@ -15,15 +16,6 @@ const MAX_BIO_LENGTH = 280;
 const ALLOWED_AVATAR_TYPES = new Set(["image/png", "image/jpeg"]);
 const MAX_AVATAR_BYTES = 2 * 1024 * 1024;
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-function getInitials(fullName: string, email: string): string {
-  const source = fullName.trim() || email.split("@")[0] || "U";
-  const parts = source.split(/\s+/);
-  if (parts.length >= 2) {
-    return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
-  }
-  return source.slice(0, 2).toUpperCase();
-}
 
 function PublicProfileForm({ profile }: { profile: UserProfile }) {
   const updateProfile = useUpdateProfile();
@@ -56,7 +48,6 @@ function PublicProfileForm({ profile }: { profile: UserProfile }) {
   }, [previewUrl]);
 
   const displayedAvatar = previewUrl ?? avatarUrl;
-  const initials = getInitials(fullName, profile.email);
   const isDirty =
     fullName.trim() !== (profile.full_name ?? "").trim() ||
     bio.trim() !== (profile.bio ?? "").trim() ||
@@ -239,19 +230,15 @@ function PublicProfileForm({ profile }: { profile: UserProfile }) {
 
       {/* Avatar Row */}
       <div className="flex items-center gap-4">
-        <div className="relative flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full border border-[#27272A] bg-[#1C1C1F] text-[18px] font-semibold text-[#F4F4F5]">
-          {displayedAvatar ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={displayedAvatar}
-              alt={fullName || "User avatar"}
-              className="h-full w-full object-cover"
-            />
-          ) : (
-            <span>{initials}</span>
-          )}
+        <div className="relative h-16 w-16 shrink-0">
+          <Avatar
+            src={displayedAvatar}
+            name={fullName}
+            email={profile.email}
+            size="xl"
+          />
           {uploadAvatar.isPending && (
-            <div className="absolute inset-0 flex items-center justify-center bg-black/60">
+            <div className="absolute inset-0 flex items-center justify-center rounded-full bg-black/60">
               <Loader2 className="h-4 w-4 animate-spin text-[#FF6B00]" />
             </div>
           )}
