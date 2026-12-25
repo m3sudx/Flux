@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/Button";
+import { DatePicker } from "@/components/ui/DatePicker";
 import { Modal } from "@/components/ui/Modal";
 import { useWorkspace } from "@/features/workspaces/hooks/use-workspace-context";
 import { useWorkspaceMembers } from "@/features/members/hooks/use-members";
@@ -199,12 +200,11 @@ export function CreateTaskModal({
             >
               Due Date
             </label>
-            <input
+            <DatePicker
               id="new-task-due"
-              type="date"
               value={dueDate}
-              onChange={(e) => setDueDate(e.target.value)}
-              className="h-9 rounded-lg border border-[#27272A] bg-[#0F0F10] px-2.5 font-mono text-[12px] text-[#F4F4F5] focus:border-[#FF6B00] focus:outline-none focus:ring-1 focus:ring-[#FF6B00]"
+              onChange={setDueDate}
+              align="right"
             />
           </div>
         </div>

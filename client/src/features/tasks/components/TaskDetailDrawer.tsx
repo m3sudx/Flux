@@ -3,6 +3,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/Button";
+import { DatePicker } from "@/components/ui/DatePicker";
 import { cn } from "@/lib/cn";
 import { useWorkspace } from "@/features/workspaces/hooks/use-workspace-context";
 import { useWorkspaceMembers } from "@/features/members/hooks/use-members";
@@ -342,15 +343,14 @@ export function TaskDetailDrawer({
               >
                 Due Date
               </label>
-              <input
+              <DatePicker
                 id="drawer-due-input"
-                type="date"
                 value={toDateInputValue(task.due_date)}
                 disabled={!canWrite}
-                onChange={(e) =>
-                  commitUpdate({ due_date: e.target.value || null })
+                onChange={(nextValue) =>
+                  commitUpdate({ due_date: nextValue || null })
                 }
-                className="h-9 rounded-lg border border-[#27272A] bg-[#0F0F10] px-2.5 font-mono text-[12px] text-[#F4F4F5] focus:border-[#FF6B00] focus:outline-none focus:ring-1 focus:ring-[#FF6B00] disabled:cursor-not-allowed disabled:opacity-60"
+                align="right"
               />
             </div>
           </div>
