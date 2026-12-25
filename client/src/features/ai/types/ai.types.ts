@@ -68,3 +68,33 @@ export interface BreakdownTaskResponse {
     subtasks: AiSubtask[];
   };
 }
+
+export type AiActionType = "draft_task" | "breakdown" | "summarize";
+
+export type DraftTaskPriority = "low" | "medium" | "high" | "urgent";
+
+export interface DraftTaskInput {
+  project_id: string;
+  prompt: string;
+  projectContext?: string;
+}
+
+export interface DraftTaskResult {
+  title: string;
+  description: string;
+  priority: DraftTaskPriority;
+  suggested_subtasks: string[];
+}
+
+export interface DraftTaskGenerationMeta {
+  id?: string;
+  action_type?: AiActionType;
+  model?: string;
+  tokens_used?: number | null;
+  created_at?: string;
+}
+
+export interface DraftTaskResponse {
+  generation: DraftTaskGenerationMeta | null;
+  draft: DraftTaskResult;
+}
