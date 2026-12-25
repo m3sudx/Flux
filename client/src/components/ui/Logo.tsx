@@ -1,10 +1,10 @@
-import Image from "next/image";
+import Image, { type StaticImageData } from "next/image";
 import { cn } from "@/lib/cn";
 
 interface LogoProps {
   showWordmark?: boolean;
   size?: "sm" | "md";
-  src?: string;
+  src?: string | StaticImageData;
   className?: string;
 }
 
@@ -14,14 +14,14 @@ export function Logo({
   src = "/logo.png",
   className,
 }: LogoProps) {
-  const tileDims = size === "sm" ? "h-7 w-7 p-1" : "h-8 w-8 p-1.5";
-  const imgSize = size === "sm" ? 20 : 22;
+  const tileDims = size === "sm" ? "h-7 w-7" : "h-8 w-8";
+  const imgSize = size === "sm" ? 28 : 32;
 
   return (
     <div className={cn("inline-flex items-center gap-2.5 select-none", className)}>
       <div
         className={cn(
-          "flex shrink-0 items-center justify-center rounded-[7px] border border-border bg-canvas",
+          "flex shrink-0 items-center justify-center overflow-hidden rounded-[7px] bg-canvas",
           tileDims
         )}
       >
@@ -30,8 +30,9 @@ export function Logo({
           alt="Flux logo"
           width={imgSize}
           height={imgSize}
-          className="h-full w-full object-contain"
+          className="h-full w-full object-cover"
           priority
+          unoptimized
         />
       </div>
 

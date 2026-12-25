@@ -53,6 +53,15 @@ interface PaginatedAiHistoryPayload {
   };
 }
 
+
+import type {
+  DraftTaskInput,
+  DraftTaskPriority,
+  DraftTaskResponse,
+  DraftTaskResult,
+} from "../types/ai.types";
+
+
 function unwrapSingle<T>(value: T | T[] | null | undefined): T | null {
   if (!value) return null;
   return Array.isArray(value) ? (value[0] ?? null) : value;
@@ -187,4 +196,79 @@ export async function breakdownTask(
     `/workspaces/${workspaceId}/ai/breakdown`,
     input
   );
+}
+
+//ai draft task
+
+
+const DRAFT_TASK_PATH = (workspaceId: string) =>
+  `/workspaces/${workspaceId}/ai/draft`;
+
+const VALID_PRIORITIES = new Set<DraftTaskPriority>([
+  "low",
+  "medium",
+  "high",
+  "urgent",
+]);
+
+interface RawDraftPayload {
+  generation?: DraftTaskResponse["generation"];
+  draft?: Partial<DraftTaskResult>;
+  result?: Partial<DraftTaskResult>;
+  title?: string;
+  description?: string;
+  priority?: string;
+  suggested_subtasks?: unknown;
+}
+
+function normalizeDraftResult(
+  raw: RawDraftPayload | Partial<DraftTaskResult> | undefined
+): DraftTaskResult {
+  const rawPriority = raw?.priority;
+  const priority: DraftTaskPriority =
+    rawPriority && VALID_PRIORITIES.has(rawPriority as DraftTaskPriority)
+      ? (rawPriority as DraftTaskPriority)
+      : "medium";
+
+  const rawSubtasks = Array.isArray(raw?.suggested_subtasks)
+    ? raw.suggested_subtasks
+    : [];
+
+  const suggested_subtasks = rawSubtasks
+    .filter((item): item is string => typeof item === "string")
+    .map((item) => item.trim())
+    .filter((item) => item.length > 0);
+
+  return {
+    title: typeof raw?.title === "string" ? raw.title.trim() : "",
+    description:
+      typeof raw?.description === "string" ? raw.description.trim() : "",
+    priority,
+    suggested_subtasks,
+  };
+}
+
+export async function draftTask(
+  workspaceId: string,
+  input: DraftTaskInput
+): Promise<DraftTaskResponse> {
+  const trimmedContext = input.projectContext?.trim().slice(0, 2000);
+
+  const payload: DraftTaskInput = {
+    project_id: input.project_id,
+    prompt: input.prompt.trim(),
+    ...(trimmedContext ? { projectContext: trimmedContext } : {}),
+  };
+
+  const data = await apiClient.post<RawDraftPayload>(
+    DRAFT_TASK_PATH(workspaceId),
+    payload
+  );
+
+  const rawDraft = data?.draft ?? data?.result ?? data;
+
+  return {
+    generation: data?.generation ?? null,
+    draft: normalizeDraftResult(rawDraft),
+  };
 }

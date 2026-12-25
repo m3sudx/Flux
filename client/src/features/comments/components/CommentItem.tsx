@@ -2,6 +2,7 @@
 
 import { useState, type KeyboardEvent } from "react";
 import { Pencil, Trash2 } from "lucide-react";
+import { Avatar } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/Button";
 import type { TaskComment } from "../types/comment.types";
 
@@ -13,15 +14,6 @@ interface CommentItemProps {
   isDeleting: boolean;
   onUpdate: (commentId: string, content: string) => Promise<void>;
   onDelete: (commentId: string) => Promise<void>;
-}
-
-function getInitials(name: string | null, email: string): string {
-  const source = (name || email.split("@")[0] || "U").trim();
-  const parts = source.split(/\s+/);
-  if (parts.length >= 2) {
-    return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
-  }
-  return source.slice(0, 2).toUpperCase();
 }
 
 function formatRelativeTime(isoDate: string): string {
@@ -150,18 +142,14 @@ export function CommentItem({
       {/* Header Row */}
       <div className="flex items-start justify-between gap-2">
         <div className="flex min-w-0 items-center gap-2">
-          {comment.author.avatar_url ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={comment.author.avatar_url}
-              alt={authorName}
-              className="h-6 w-6 shrink-0 rounded-full border border-[#27272A] object-cover"
-            />
-          ) : (
-            <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-[#27272A] bg-[#1E1E22] text-[10px] font-semibold text-[#F4F4F5]">
-              {getInitials(comment.author.full_name, comment.author.email)}
-            </div>
-          )}
+          <Avatar
+            src={comment.author.avatar_url}
+            name={comment.author.full_name}
+            email={comment.author.email}
+            alt={authorName}
+            size="sm"
+            className="bg-[#1E1E22]"
+          />
 
           <div className="flex min-w-0 flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
             <span className="truncate text-[12px] font-medium text-[#F4F4F5]">

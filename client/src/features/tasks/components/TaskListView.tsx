@@ -1,5 +1,6 @@
 "use client";
 
+import { Avatar } from "@/components/ui/Avatar";
 import { cn } from "@/lib/cn";
 import {
   TASK_COLUMNS,
@@ -132,9 +133,15 @@ export function TaskListView({ tasks, onSelectTask }: TaskListViewProps) {
 
                   <td className="px-4 py-3">
                     <div className="flex items-center gap-2">
-                      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-[#27272A] bg-[#0F0F10] text-[10px] font-medium text-[#F4F4F5]">
-                        {assigneeInitials}
-                      </span>
+                      <Avatar
+                        src={task.assignee?.avatar_url}
+                        name={task.assignee?.full_name}
+                        email={task.assignee?.email}
+                        title={assigneeName}
+                        fallbackText={task.assignee ? undefined : assigneeInitials}
+                        size="sm"
+                        className="bg-[#0F0F10]"
+                      />
                       <span className="text-[13px] text-[#A1A1AA] whitespace-nowrap">
                         {assigneeName}
                       </span>

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import { Loader2, LogOut, Trash2 } from "lucide-react";
+import { Avatar } from "@/components/ui/Avatar";
 import { RoleBadge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
@@ -23,15 +24,6 @@ import type {
 
 interface MembersListCardProps {
   workspaceId: string;
-}
-
-function getInitials(name: string | null, email: string): string {
-  const source = (name || email.split("@")[0] || "U").trim();
-  const parts = source.split(/\s+/);
-  if (parts.length >= 2) {
-    return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
-  }
-  return source.slice(0, 2).toUpperCase();
 }
 
 export function MembersListCard({ workspaceId }: MembersListCardProps) {
@@ -150,21 +142,13 @@ export function MembersListCard({ workspaceId }: MembersListCardProps) {
                   className="flex flex-col justify-between gap-3 px-6 py-4 sm:flex-row sm:items-center"
                 >
                   <div className="flex items-center gap-3 min-w-0">
-                    {member.profile.avatar_url ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img
-                        src={member.profile.avatar_url}
-                        alt={displayName}
-                        className="h-9 w-9 shrink-0 rounded-full border border-[#27272A] object-cover"
-                      />
-                    ) : (
-                      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[#27272A] bg-[#1C1C1F] text-xs font-semibold text-[#F4F4F5]">
-                        {getInitials(
-                          member.profile.full_name,
-                          member.profile.email
-                        )}
-                      </div>
-                    )}
+                    <Avatar
+                      src={member.profile.avatar_url}
+                      name={member.profile.full_name}
+                      email={member.profile.email}
+                      alt={displayName}
+                      size="lg"
+                    />
 
                     <div className="min-w-0">
                       <div className="flex items-center gap-2">
