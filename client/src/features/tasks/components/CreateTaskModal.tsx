@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/Button";
+import { DatePicker } from "@/components/ui/DatePicker";
 import { Modal } from "@/components/ui/Modal";
 import { AiTaskDraftPanel } from "@/features/ai/components/AiTaskDraftPanel";
 import type { DraftTaskResult } from "@/features/ai/types/ai.types";
@@ -242,6 +243,19 @@ export function CreateTaskModal({
               </select>
             </div>
 
+          <div className="flex flex-col gap-1.5">
+            <label
+              htmlFor="new-task-due"
+              className="text-xs font-medium text-[#A1A1AA]"
+            >
+              Due Date
+            </label>
+            <DatePicker
+              id="new-task-due"
+              value={dueDate}
+              onChange={setDueDate}
+              align="right"
+            />
             <div className="flex flex-col gap-1.5">
               <label
                 htmlFor="new-task-priority"
