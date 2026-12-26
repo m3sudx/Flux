@@ -60,7 +60,7 @@ function formatTypeBadge(type: AiGenerationType): {
       };
     case "draft_task":
       return {
-        label: "Draft Task",
+        label: "Draft",
         className: "border-sky-500/30 bg-sky-500/10 text-sky-400",
       };
     case "summarize":

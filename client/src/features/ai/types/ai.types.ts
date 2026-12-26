@@ -1,8 +1,6 @@
-export type AiGenerationType =
-  | "breakdown"
-  | "draft"
-  | "summary"
-  | (string & {});
+export type AiActionType = "draft_task" | "breakdown" | "summarize";
+
+export type AiGenerationType = AiActionType | (string & {});
 
 export interface AiSubtask {
   title: string;
@@ -44,7 +42,7 @@ export interface AiHistoryItem {
   actor: AiHistoryActor;
 }
 
-export type AiHistoryTypeFilter = "all" | "breakdown" | "draft";
+export type AiHistoryTypeFilter = "all" | "breakdown" | "draft_task";
 
 export interface BreakdownTaskInput {
   project_id: string;
@@ -68,8 +66,6 @@ export interface BreakdownTaskResponse {
     subtasks: AiSubtask[];
   };
 }
-
-export type AiActionType = "draft_task" | "breakdown" | "summarize";
 
 export type DraftTaskPriority = "low" | "medium" | "high" | "urgent";
 
