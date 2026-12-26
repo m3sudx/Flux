@@ -243,19 +243,6 @@ export function CreateTaskModal({
               </select>
             </div>
 
-          <div className="flex flex-col gap-1.5">
-            <label
-              htmlFor="new-task-due"
-              className="text-xs font-medium text-[#A1A1AA]"
-            >
-              Due Date
-            </label>
-            <DatePicker
-              id="new-task-due"
-              value={dueDate}
-              onChange={setDueDate}
-              align="right"
-            />
             <div className="flex flex-col gap-1.5">
               <label
                 htmlFor="new-task-priority"
@@ -311,13 +298,12 @@ export function CreateTaskModal({
               >
                 Due Date
               </label>
-              <input
+              <DatePicker
                 id="new-task-due"
-                type="date"
                 value={dueDate}
                 disabled={isSubmitting || Boolean(createdTaskId)}
-                onChange={(e) => setDueDate(e.target.value)}
-                className="h-9 rounded-lg border border-[#27272A] bg-[#0F0F10] px-2.5 font-mono text-[12px] text-[#F4F4F5] focus:border-[#FF6B00] focus:outline-none focus:ring-1 focus:ring-[#FF6B00] disabled:opacity-60"
+                onChange={setDueDate}
+                align="right"
               />
             </div>
           </div>
