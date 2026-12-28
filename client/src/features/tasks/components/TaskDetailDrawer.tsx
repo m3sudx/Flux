@@ -4,7 +4,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Trash2, X } from "lucide-react";
 import { Avatar } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/Button";
-import { DatePicker } from "@/components/ui/DatePicker";
+import { DateTimePicker } from "@/components/ui/DateTimePicker";
 import { cn } from "@/lib/cn";
 import { useWorkspace } from "@/features/workspaces/hooks/use-workspace-context";
 import { useWorkspaceMembers } from "@/features/members/hooks/use-members";
@@ -23,13 +23,6 @@ interface TaskDetailDrawerProps {
   projectId: string;
   onClose: () => void;
   commentsSlot?: ReactNode;
-}
-
-function toDateInputValue(iso: string | null): string {
-  if (!iso) return "";
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return "";
-  return date.toISOString().slice(0, 10);
 }
 
 const COLUMN_MAP = Object.fromEntries(
@@ -352,16 +345,16 @@ export function TaskDetailDrawer({
                 htmlFor="drawer-due-input"
                 className="text-xs font-medium text-[#A1A1AA]"
               >
-                Due Date
+                Due Date &amp; Time
               </label>
-              <DatePicker
+              <DateTimePicker
                 id="drawer-due-input"
-                value={toDateInputValue(task.due_date)}
+                value={task.due_date ?? ""}
                 disabled={!canWrite}
                 onChange={(nextValue) =>
                   commitUpdate({ due_date: nextValue || null })
                 }
-                align="right"
+                align="end"
               />
             </div>
           </div>

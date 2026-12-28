@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/Button";
-import { DatePicker } from "@/components/ui/DatePicker";
+import { DateTimePicker } from "@/components/ui/DateTimePicker";
 import { Modal } from "@/components/ui/Modal";
 import { AiTaskDraftPanel } from "@/features/ai/components/AiTaskDraftPanel";
 import type { DraftTaskResult } from "@/features/ai/types/ai.types";
@@ -37,6 +37,7 @@ export function CreateTaskModal({
   const [priority, setPriority] = useState<TaskPriority>("medium");
   const [assigneeId, setAssigneeId] = useState("");
   const [dueDate, setDueDate] = useState("");
+  const [dueDateError, setDueDateError] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const [preAiSnapshot, setPreAiSnapshot] = useState<{
@@ -61,6 +62,7 @@ export function CreateTaskModal({
     setPriority("medium");
     setAssigneeId("");
     setDueDate("");
+    setDueDateError(null);
     setErrorMessage(null);
     setPreAiSnapshot(null);
     setPendingSubtasks([]);
@@ -93,10 +95,16 @@ export function CreateTaskModal({
     if (createdTaskId) return;
 
     setErrorMessage(null);
+    setDueDateError(null);
 
     const trimmedTitle = title.trim();
     if (!trimmedTitle) {
       setErrorMessage("Task title is required.");
+      return;
+    }
+
+    if (!dueDate || Number.isNaN(new Date(dueDate).getTime())) {
+      setDueDateError("Please select a due date and time.");
       return;
     }
 
@@ -107,7 +115,7 @@ export function CreateTaskModal({
         status,
         priority,
         assignee_id: assigneeId || null,
-        due_date: dueDate || null,
+        due_date: dueDate,
       });
 
       const nextTaskId = (createdTask as { id?: string } | undefined)?.id;
@@ -248,13 +256,18 @@ export function CreateTaskModal({
               htmlFor="new-task-due"
               className="text-xs font-medium text-[#A1A1AA]"
             >
-              Due Date
+              Due Date &amp; Time <span className="text-[#FF6B00]">*</span>
             </label>
-            <DatePicker
+            <DateTimePicker
               id="new-task-due"
+              required
               value={dueDate}
-              onChange={setDueDate}
-              align="right"
+              error={dueDateError}
+              onChange={(nextValue) => {
+                setDueDate(nextValue);
+                if (nextValue) setDueDateError(null);
+              }}
+              align="end"
             />
             <div className="flex flex-col gap-1.5">
               <label

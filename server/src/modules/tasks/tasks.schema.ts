@@ -20,7 +20,7 @@ export const createTaskSchema = z.object({
     title: z.string().trim().min(1).max(200),
     description: z.string().trim().max(10000).nullable().optional(),
     priority: taskPriority.optional(),
-    due_date: nullableDate.optional(),
+    due_date: z.iso.datetime({ message: "Due date and time is required" }),
     assignee_id: uuid.nullable().optional(),
   }).strict(),
 });
